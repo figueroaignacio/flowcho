@@ -1,9 +1,11 @@
 import { cradle, type CradleInput } from './cradle';
 import { field, type FieldInput } from './field';
+import { fork, type ForkInput } from './fork';
 import { lane, type LaneInput } from './lane';
 import { MODE_PICTURES } from './modes';
 import { room, type RoomInput } from './room';
 import { getStage, type Picture, type View } from './stage';
+import { year, type YearInput } from './year';
 
 export interface PictureInputs {
   field: FieldInput;
@@ -13,6 +15,8 @@ export interface PictureInputs {
   light: undefined;
   cradle: CradleInput;
   lane: LaneInput;
+  fork: ForkInput;
+  year: YearInput;
 }
 export type PictureName = keyof PictureInputs;
 
@@ -21,6 +25,8 @@ const PICTURES: { [Name in PictureName]: () => Picture<PictureInputs[Name]> } = 
   room,
   cradle,
   lane,
+  fork,
+  year,
   ...MODE_PICTURES,
 };
 
