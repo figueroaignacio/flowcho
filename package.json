@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "check-types": "next typegen && tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
+    "check": "node scripts/check-links.ts && node scripts/check-size.ts",
+    "prepare": "git config core.hooksPath .githooks || true",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:migrate": "supabase migration up"

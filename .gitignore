@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local Supabase, see README.md
 !.env.example
+
+# OpenPEDD: backups of what its installer changed, and its checkout in CI
+/.pedd/backups/
+/.pedd/openpedd/

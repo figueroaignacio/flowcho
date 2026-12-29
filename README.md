@@ -46,7 +46,13 @@ After pulling new migrations, `pnpm db:migrate` applies them and keeps the data.
 ## Checks
 
 ```bash
-pnpm test
+pnpm check-types
 pnpm lint
+pnpm test
 pnpm build
+pnpm check   # links and sizes of the spec
 ```
+
+## Spec
+
+What Flowcho is, what it does and what was decided is in [`spec/`](spec/README.md), in the format of [OpenPEDD](https://github.com/openpedd/openpedd-framework). What is still open is in [`spec/open/questions.md`](spec/open/questions.md).
