@@ -9,7 +9,7 @@ export function Cradle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      aria-label="Push the cradle"
+      aria-label="Push the pendulums"
       className={cn(
         'focus-visible:ring-ring h-72 w-full cursor-pointer rounded-lg outline-none focus-visible:ring-2 md:h-[26rem]',
         className,

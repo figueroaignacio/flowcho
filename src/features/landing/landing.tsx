@@ -34,9 +34,9 @@ export function Landing({ account }: { account: React.ReactNode }) {
             {MODES.map((mode) => (
               <li
                 key={mode.id}
-                className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-5 py-4 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-10 lg:grid-cols-[14rem_minmax(0,1.3fr)_minmax(0,1fr)_11rem]"
+                className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-5 py-4 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-x-10 lg:grid-cols-[14rem_minmax(0,1.3fr)_minmax(0,1fr)_11rem] xl:grid-cols-[21rem_minmax(0,1.15fr)_minmax(0,1fr)_11rem]"
               >
-                <Picture name={mode.id} className="h-24 max-lg:row-span-3 md:h-44" />
+                <Picture name={mode.id} className="h-24 max-lg:row-span-3 md:h-44 xl:h-60" />
                 <h3 className="text-[clamp(2rem,4.6vw,4rem)] leading-[1.05] font-semibold tracking-[-0.03em]">
                   {mode.name}
                 </h3>
