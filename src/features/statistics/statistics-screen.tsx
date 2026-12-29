@@ -1,9 +1,9 @@
 'use client';
 
-import { Timer } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/button';
 import { Empty } from '@/components/empty';
+import { ClockIcon } from '@/components/icons/clock';
 import { ButtonLink } from '../workspace/button-link';
 import {
   type Day,
@@ -91,7 +91,7 @@ export function StatisticsScreen() {
         <Empty shape="plain" className="my-auto">
           <Empty.Header>
             <Empty.Media variant="icon">
-              <Timer aria-hidden="true" />
+              <ClockIcon />
             </Empty.Media>
             <Empty.Title as="h2">No sessions yet</Empty.Title>
             <Empty.Description>

@@ -1,6 +1,5 @@
 'use client';
 
-import { Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -8,6 +7,8 @@ import { Button } from '@/components/button';
 import { Callout } from '@/components/callout';
 import { Field } from '@/components/field';
 import { Form } from '@/components/form';
+import { EyeIcon } from '@/components/icons/eye';
+import { EyeOffIcon } from '@/components/icons/eye-off';
 import { Input } from '@/components/input';
 import { cn } from '@/lib/cn';
 import {
@@ -212,7 +213,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
                     className="pointer-events-auto -me-2 size-8 max-md:-me-3 max-md:size-11"
                     onClick={() => setShown(!shown)}
                   >
-                    {shown ? <EyeOff /> : <Eye />}
+                    {shown ? <EyeOffIcon /> : <EyeIcon />}
                   </Button>
                 }
               />

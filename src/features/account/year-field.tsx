@@ -1,8 +1,9 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/button';
+import { ChevronLeftIcon } from '@/components/icons/chevron-left';
+import { ChevronRightIcon } from '@/components/icons/chevron-right';
 import { cn } from '@/lib/cn';
 import { Picture } from '../landing/picture';
 import { formatMinutes } from '../workspace/data';
@@ -175,7 +176,7 @@ export function YearField({
                 disabled={chosen <= first}
                 onClick={() => step(-1)}
               >
-                <ChevronLeft />
+                <ChevronLeftIcon />
               </Button>
               <Button
                 variant="secondary"
@@ -185,7 +186,7 @@ export function YearField({
                 disabled={chosen >= last}
                 onClick={() => step(1)}
               >
-                <ChevronRight />
+                <ChevronRightIcon />
               </Button>
             </div>
           </div>

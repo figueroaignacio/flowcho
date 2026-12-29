@@ -1,8 +1,10 @@
 'use client';
 
-import { Play, Square, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/button';
+import { PlayIcon } from '@/components/icons/play';
+import { SquareIcon } from '@/components/icons/square';
+import { TrashIcon } from '@/components/icons/trash';
 import { useToast } from '@/components/toast';
 import { audibleCount, SOUNDS } from '../workspace/data';
 import { PageHeader } from '../workspace/page-header';
@@ -33,7 +35,7 @@ function Listen() {
     );
   }
   const playing = listening && settings.soundOn;
-  const Icon = playing ? Square : Play;
+  const Icon = playing ? SquareIcon : PlayIcon;
   return (
     <Button
       variant="ghost"
@@ -122,7 +124,7 @@ export function SoundScreen() {
                 });
               }}
             >
-              <Trash2 size={16} aria-hidden="true" />
+              <TrashIcon size={16} aria-hidden="true" />
             </Button>
           </>
         )}

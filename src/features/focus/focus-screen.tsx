@@ -1,9 +1,11 @@
 'use client';
 
-import { Minus, Plus, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/button';
 import { Dialog } from '@/components/dialog';
+import { MinusIcon } from '@/components/icons/minus';
+import { PlusIcon } from '@/components/icons/plus';
 import { Kbd } from '@/components/kbd';
 import { Progress } from '@/components/progress';
 import { Slider } from '@/components/slider';
@@ -195,7 +197,7 @@ export function FocusScreen() {
     workspace.updateMode(mode.id, { minutes: Math.min(180, Math.max(5, mode.minutes + by)) });
 
   return (
-    <div className="flex min-h-svh flex-1 flex-col max-md:min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))]">
+    <div className="flex min-h-[calc(100svh-1.25rem)] flex-1 flex-col max-md:min-h-[calc(100svh-4.25rem-env(safe-area-inset-bottom))]">
       <div className="flex flex-1 flex-col items-center justify-center gap-8 px-5 py-9 md:gap-10 md:py-12">
         <div className="flex h-11 items-center max-md:mb-auto max-md:w-full">
           {idle ? (
@@ -266,7 +268,7 @@ export function FocusScreen() {
                       className="text-muted-foreground size-9 max-md:size-11"
                       onClick={() => step(-5)}
                     >
-                      <Minus size={16} aria-hidden="true" />
+                      <MinusIcon size={16} />
                     </Button>
                     <span className="min-w-14 text-center">{mode.minutes} min</span>
                     <Button
@@ -277,7 +279,7 @@ export function FocusScreen() {
                       className="text-muted-foreground size-9 max-md:size-11"
                       onClick={() => step(5)}
                     >
-                      <Plus size={16} aria-hidden="true" />
+                      <PlusIcon size={16} />
                     </Button>
                   </span>
                 ) : (

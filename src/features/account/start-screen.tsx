@@ -1,8 +1,8 @@
 'use client';
 
-import { Check } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
+import { CheckIcon } from '@/components/icons/check';
 import { cn } from '@/lib/cn';
 import { Picture } from '../landing/picture';
 import type { ForkInput } from '../landing/three/fork';
@@ -14,7 +14,7 @@ const CELL = 'border-border border-b py-3 pe-6 text-start font-normal';
 
 const Included = () => (
   <span className="flex items-center gap-2.5">
-    <Check size={18} aria-hidden="true" />
+    <CheckIcon size={18} />
     Included
   </span>
 );

@@ -1,10 +1,10 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { Button } from '@/components/button';
+import { ChevronLeftIcon } from '@/components/icons/chevron-left';
 import { ToggleGroup } from '@/components/toggle-group';
 import { cn } from '@/lib/cn';
 import { ButtonLink } from '../workspace/button-link';
@@ -57,7 +57,7 @@ function Who({ name, note, children }: { name: string; note: string; children?: 
         href="/settings"
         className="text-muted-strong focus-visible:ring-ring -ms-1.5 flex min-h-11 items-center gap-1 self-start rounded-sm pe-2 text-[15px] outline-none focus-visible:ring-2 md:hidden"
       >
-        <ChevronLeft size={18} aria-hidden="true" />
+        <ChevronLeftIcon size={18} />
         Settings
       </Link>
       <div className="flex min-h-11 items-center justify-between gap-4">
