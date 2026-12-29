@@ -25,6 +25,7 @@ const entry = (id: number, minutes: number, pauses = 0, modeId: 'deep' | 'light'
 });
 const NOW = at(12, 28, 15);
 
+// FR-ACC-03.AC1
 test('the year in weeks, with the days before and ahead told apart', () => {
   const log = [entry(at(3, 2), 60), entry(at(3, 2, 14), 30), entry(at(12, 28), 25)];
   const year = calendarOf(log, NOW, 'monday', 2026);

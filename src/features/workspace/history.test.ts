@@ -28,6 +28,7 @@ test('weeks start on Monday or Sunday', () => {
   assert.equal(startOfWeek(at(12, 27), 'sunday'), at(12, 27, 0));
 });
 
+// FR-STA-01.AC1
 test('puts each session on its day and hour', () => {
   const log = [entry(at(12, 21, 9, 30), 90), entry(at(12, 24, 23, 40), 50)];
   const week = weekDays(log, at(12, 24, 23, 59), 'monday');

@@ -41,6 +41,7 @@ test('what was saved comes back the same', () => {
   assert.deepEqual(load(saved), saved);
 });
 
+// FR-MOD-01.AC1, FR-SET-01.AC1
 test('keeps the good fields and replaces the bad ones', () => {
   const { settings, modes } = load({
     settings: { theme: 'neon', volume: 900, showSeconds: false, dailyGoal: 'lots', name: 'Ana' },
@@ -56,6 +57,7 @@ test('keeps the good fields and replaces the bad ones', () => {
   assert.equal(modes[0]!.name, 'Deep work');
 });
 
+// FR-SND-01.AC1
 test('a mix always has every sound, within range', () => {
   const { mix: loaded } = load({ mix: { brown: { level: 400 }, rain: 'loud', harp: {} } });
   assert.deepEqual(loaded, {

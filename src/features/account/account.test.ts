@@ -22,6 +22,7 @@ test('form data turns into credentials, whatever arrives', () => {
   });
 });
 
+// FR-ACC-01.AC1
 test('signing up asks for 8 characters, signing in does not', () => {
   const short = { email: 'ana@example.com', password: '1234567' };
   assert.match(check(short, 'sign-up')?.password ?? '', /at least 8/);

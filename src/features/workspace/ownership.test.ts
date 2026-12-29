@@ -12,6 +12,7 @@ const entry = (id: number, more: Partial<LogEntry> = {}): LogEntry => ({
 });
 const ids = (log: LogEntry[]) => log.map(({ id }) => id);
 
+// FR-ACC-02.AC1
 test('sessions from before the account come along', () => {
   const log = claim([entry(1), entry(2)], 'ana');
   assert.deepEqual(ids(unsaved(log, 'ana')), [1, 2]);
@@ -46,6 +47,7 @@ test('the account wins on what it has, this browser on what it has not sent', ()
   assert.deepEqual(ids(unsaved(next, 'ana')), [5]);
 });
 
+// FR-ACC-04.AC1
 test('signing out leaves only what was never sent', () => {
   const log = [entry(1, { owner: 'ana', saved: true }), entry(2, { owner: 'ana' }), entry(3)];
   assert.deepEqual(ids(release(log, 'ana')), [2, 3]);
