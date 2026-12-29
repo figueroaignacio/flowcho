@@ -46,7 +46,7 @@ export function AccountFrame({ children }: { children: React.ReactNode }) {
             className="focus-visible:ring-ring flex items-center gap-2.5 rounded-sm text-[17px] font-semibold outline-none focus-visible:ring-2 max-md:min-h-11 max-md:min-w-11"
           >
             <Mark />
-            <span className="max-[22.5rem]:sr-only">Momentum</span>
+            <span className="max-[22.5rem]:sr-only">Flowcho</span>
           </Link>
           <ButtonLink href="/focus" variant="secondary" className="max-md:h-11">
             Use without an account

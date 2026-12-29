@@ -6,7 +6,7 @@ import './globals.css';
 const hanken = Hanken_Grotesk({ variable: '--font-hanken', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: { default: 'Momentum', template: '%s, Momentum' },
+  title: { default: 'Flowcho', template: '%s, Flowcho' },
   description: 'A quiet timer and a sound mixer for deep work. Find your flow. Stay in it.',
 };
 

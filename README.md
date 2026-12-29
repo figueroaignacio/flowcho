@@ -1,4 +1,4 @@
-# Momentum
+# Flowcho
 
 A quiet timer and a sound mixer for deep work. Everything runs in the browser and works without an account.
 

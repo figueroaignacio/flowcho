@@ -1,4 +1,4 @@
-// Shows notifications on phones and brings Momentum back when one is pressed.
+// Shows notifications on phones and brings Flowcho back when one is pressed.
 // It stores nothing and does not touch requests.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));

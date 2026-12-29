@@ -29,7 +29,7 @@ function Frame({ quiet = false, children }: { quiet?: boolean; children?: React.
         <Sidebar.Header className="items-center px-0 py-4">
           <Link
             href="/"
-            aria-label="Momentum home"
+            aria-label="Flowcho home"
             className="focus-visible:ring-ring grid size-8 place-items-center rounded-sm outline-none focus-visible:ring-2"
           >
             <Mark />

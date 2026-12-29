@@ -276,7 +276,7 @@
   }
 }
 
-/* Momentum: what the host app sets, plus the easing NachUI components use */
+/* Flowcho: what the host app sets, plus the easing NachUI components use */
 @theme inline {
   --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;

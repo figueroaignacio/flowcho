@@ -26,7 +26,7 @@ export type LogEntry = {
   modeId: ModeId;
   seconds: number;
   pauses: number;
-  /** Missing in sessions from before Momentum kept it. */
+  /** Missing in sessions from before Flowcho kept it. */
   sound?: Playing;
   /** The account it belongs to. Missing while it is nobody's. */
   owner?: string;

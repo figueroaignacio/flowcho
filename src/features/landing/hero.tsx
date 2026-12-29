@@ -50,13 +50,13 @@ export function Hero({ account }: { account: React.ReactNode }) {
       >
         <span className="flex items-center gap-2.5 text-[17px] font-semibold">
           <Mark />
-          Momentum
+          Flowcho
         </span>
         <div className="flex items-center gap-2 md:gap-4">
           {account}
           <OpenLink variant="secondary" className="max-md:h-11">
             <span>
-              Open<span className="max-[24.5rem]:sr-only"> Momentum</span>
+              Open<span className="max-[24.5rem]:sr-only"> Flowcho</span>
             </span>
           </OpenLink>
         </div>

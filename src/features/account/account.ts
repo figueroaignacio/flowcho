@@ -71,7 +71,7 @@ export function explain(
       return say({ form: 'Confirm your email first. The link is in your inbox.' });
     case 'signup_disabled':
     case 'email_provider_disabled':
-      return say({ form: 'New accounts are closed for now. You can use Momentum without one.' });
+      return say({ form: 'New accounts are closed for now. You can use Flowcho without one.' });
     case 'over_request_rate_limit':
       return say({ form: 'Too many tries. Wait 5 minutes and try again.' });
   }

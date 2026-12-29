@@ -39,11 +39,11 @@ export type State = Saved & {
   entries: LogEntry[];
   /** Whose sessions these are, or null without an account. Never saved. */
   account: string | null;
-  /** How it went the last time Momentum asked the account. Never saved. */
+  /** How it went the last time Flowcho asked the account. Never saved. */
   keeping: 'waiting' | 'kept' | 'failed';
   /** The mixer is playing with no session running. Never saved. */
   listening: boolean;
-  /** An open session stopped by itself: when Momentum was last awake. Never saved. */
+  /** An open session stopped by itself: when Flowcho was last awake. Never saved. */
   away: number | null;
   /** False when the browser refuses to keep anything. */
   canSave: boolean;

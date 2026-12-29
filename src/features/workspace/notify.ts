@@ -35,5 +35,5 @@ export async function notify(title: string, body: string) {
   // Phones only show notifications that come from a service worker.
   await navigator.serviceWorker.register('/sw.js');
   const registration = await navigator.serviceWorker.ready;
-  await registration.showNotification(title, { body, tag: 'momentum', silent: true });
+  await registration.showNotification(title, { body, tag: 'flowcho', silent: true });
 }

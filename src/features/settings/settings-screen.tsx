@@ -168,7 +168,7 @@ export function SettingsScreen({ account }: { account: React.ReactNode }) {
         description={
           canSave
             ? 'Changes are saved in this browser as you make them.'
-            : 'This browser is not letting Momentum save, so changes last until you close it.'
+            : 'This browser is not letting Flowcho save, so changes last until you close it.'
         }
       />
 

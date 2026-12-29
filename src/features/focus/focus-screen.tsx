@@ -90,7 +90,7 @@ function AwayLine() {
   const { away, countAway } = useWorkspace();
   return (
     <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-3 text-base">
-      <p>Momentum was closed or asleep from {clockAt(away!)}.</p>
+      <p>Flowcho was closed or asleep from {clockAt(away!)}.</p>
       <Button variant="link" className="text-base max-md:min-h-11" onClick={countAway}>
         Count that time
       </Button>

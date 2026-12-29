@@ -88,7 +88,7 @@ export function Landing({ account }: { account: React.ReactNode }) {
             Better work.
           </p>
           <div className="flex flex-col items-start gap-5 max-sm:w-full">
-            <OpenLink className="h-12 px-7 text-[17px] max-sm:w-full">Open Momentum</OpenLink>
+            <OpenLink className="h-12 px-7 text-[17px] max-sm:w-full">Open Flowcho</OpenLink>
             <p className="text-muted-foreground text-[15px]">Use it without an account.</p>
           </div>
         </div>
