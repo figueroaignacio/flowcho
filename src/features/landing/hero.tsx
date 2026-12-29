@@ -121,7 +121,7 @@ export function Hero({ account }: { account: React.ReactNode }) {
         <NoiseField
           quiet={quiet}
           progress={1 - left / TOTAL}
-          className={cn('absolute inset-x-0 bottom-0', drawn && 'opacity-0')}
+          className={cn('absolute inset-0', drawn && 'opacity-0')}
         />
         <Picture
           name="field"
