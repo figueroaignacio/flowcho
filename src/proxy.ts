@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { connect, isSessionCookie } from '@/features/account/supabase';
 
-const DOORS = ['/sign-in', '/sign-up'];
+const DOORS = ['/sign-in', '/sign-up', '/start'];
 
 /** Keeps the session fresh. Pages cannot write cookies, so it happens before them. */
 export async function proxy(request: NextRequest) {

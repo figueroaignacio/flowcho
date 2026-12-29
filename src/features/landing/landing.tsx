@@ -1,11 +1,11 @@
 import { cn } from '@/lib/cn';
 import { MixGlyph } from '../sound/mix-glyph';
 import { WeekRhythm } from '../statistics/week-rhythm';
-import { ButtonLink } from '../workspace/button-link';
 import { MODES, PRESETS, WEEK } from '../workspace/data';
 import { Desk } from './desk';
 import { Cradle } from './cradle';
 import { Hero } from './hero';
+import { OpenLink } from './open-link';
 import { Picture } from './picture';
 
 const FRAME = 'mx-auto w-full max-w-[82.5rem] px-5 md:px-15';
@@ -88,9 +88,7 @@ export function Landing({ account }: { account: React.ReactNode }) {
             Better work.
           </p>
           <div className="flex flex-col items-start gap-5 max-sm:w-full">
-            <ButtonLink href="/focus" className="h-12 px-7 text-[17px] max-sm:w-full">
-              Open Momentum
-            </ButtonLink>
+            <OpenLink className="h-12 px-7 text-[17px] max-sm:w-full">Open Momentum</OpenLink>
             <p className="text-muted-foreground text-[15px]">Use it without an account.</p>
           </div>
         </div>

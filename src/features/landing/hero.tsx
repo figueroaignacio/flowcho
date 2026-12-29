@@ -3,10 +3,10 @@
 import * as React from 'react';
 import { Button } from '@/components/button';
 import { cn } from '@/lib/cn';
-import { ButtonLink } from '../workspace/button-link';
 import { formatClock } from '../workspace/data';
 import { Mark } from '../workspace/mark';
 import { NoiseField } from './noise-field';
+import { OpenLink } from './open-link';
 import { Picture } from './picture';
 
 const TOTAL = 25 * 60;
@@ -54,11 +54,11 @@ export function Hero({ account }: { account: React.ReactNode }) {
         </span>
         <div className="flex items-center gap-2 md:gap-4">
           {account}
-          <ButtonLink href="/focus" variant="secondary" className="max-md:h-11">
+          <OpenLink variant="secondary" className="max-md:h-11">
             <span>
               Open<span className="max-[24.5rem]:sr-only"> Momentum</span>
             </span>
-          </ButtonLink>
+          </OpenLink>
         </div>
       </header>
 
