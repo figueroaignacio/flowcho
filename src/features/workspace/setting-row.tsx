@@ -26,7 +26,9 @@ export function SettingRow({
     >
       <Field.Content>
         <Field.Label className="text-[15px]">{label}</Field.Label>
-        {description && <Field.Description>{description}</Field.Description>}
+        {description && (
+          <Field.Description className="wrap-anywhere">{description}</Field.Description>
+        )}
       </Field.Content>
       {bare ? children : <Field.Control>{children}</Field.Control>}
     </Field>

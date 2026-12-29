@@ -8,6 +8,7 @@ import { Slider } from '@/components/slider';
 import { Switch } from '@/components/switch';
 import { useToast } from '@/components/toast';
 import { ToggleGroup } from '@/components/toggle-group';
+import { eraseKept } from '../account/keeper';
 import { MinutesField } from '../workspace/minutes-field';
 import { askToNotify, useNotificationPermission } from '../workspace/notify';
 import { PageHeader } from '../workspace/page-header';
@@ -98,9 +99,26 @@ function NotifyFlag({ name, ...props }: { name: 'notifyEnd' | 'notifyBreak' }) {
 }
 
 function EraseData() {
-  const { log, erase } = useWorkspace();
+  const { log, account, erase } = useWorkspace();
   const { toast } = useToast();
   const [open, setOpen] = React.useState(false);
+  const [pending, start] = React.useTransition();
+  const eraseAll = () =>
+    start(async () => {
+      try {
+        // The account first: if it cannot be reached, nothing is lost here either.
+        await eraseKept();
+      } catch {
+        toast({
+          title: 'Nothing was erased',
+          description: 'Your account is out of reach. Check your connection and try again.',
+        });
+        return;
+      }
+      erase();
+      setOpen(false);
+      toast({ title: 'Everything erased' });
+    });
   const count = `${log.length} ${log.length === 1 ? 'session' : 'sessions'}`;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -115,7 +133,8 @@ function EraseData() {
           <Dialog.Description>
             {log.length > 0 && `${count} in your statistics, `}
             {log.length > 0 ? 'your' : 'Your'} presets, modes and settings go back to the start.
-            There is no copy to restore.
+            {account && ' Your account loses the sessions too, on every device.'} There is no copy
+            to restore.
           </Dialog.Description>
         </Dialog.Header>
         <Dialog.Footer>
@@ -127,11 +146,8 @@ function EraseData() {
           <Button
             variant="destructive"
             className="max-md:h-11"
-            onClick={() => {
-              erase();
-              setOpen(false);
-              toast({ title: 'Everything erased' });
-            }}
+            loading={pending}
+            onClick={eraseAll}
           >
             Erase everything
           </Button>
@@ -142,7 +158,7 @@ function EraseData() {
 }
 
 export function SettingsScreen({ account }: { account: React.ReactNode }) {
-  const { settings, updateSettings, canSave } = useWorkspace();
+  const { settings, account: owner, updateSettings, canSave } = useWorkspace();
   const canNotify = useNotificationPermission() !== 'unsupported';
 
   return (
@@ -288,8 +304,12 @@ export function SettingsScreen({ account }: { account: React.ReactNode }) {
         <SettingRow
           bare
           wide
-          label="Kept in this browser"
-          description="Sessions, mixes and settings stay here, signed in or not. Clearing the browser's site data erases them too."
+          label={owner ? 'Kept in your account' : 'Kept in this browser'}
+          description={
+            owner
+              ? 'Your sessions, with a copy here while you are signed in. Mixes, modes and settings stay in this browser.'
+              : "Sessions, mixes and settings stay here. Clearing the browser's site data erases them too."
+          }
         >
           <EraseData />
         </SettingRow>

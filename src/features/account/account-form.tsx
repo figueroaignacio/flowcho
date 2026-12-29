@@ -239,7 +239,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
           </Callout>
         )}
         <p className="text-muted-foreground text-[15px] text-pretty">
-          Your sessions and mixes stay in this browser for now, signed in or not.
+          The sessions in this browser join your account. Mixes and settings stay here.
         </p>
       </div>
     </>
