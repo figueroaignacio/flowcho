@@ -27,7 +27,7 @@ made in the branding change, or `pending` on purpose, which its frontmatter's `s
 | Palette | NachUI's neutrals, dark first, with a light theme |
 | Type | Hanken Grotesk ([layout.tsx](../../../src/app/layout.tsx)) |
 | Pictures | One idea: threads. Drawn in three.js, flat when there is no WebGL |
-| Identity | The logo is open: `Q-09` |
+| Identity | A thread that settles ([logo](guidelines.md#logo), [`DEC-04`](../../decisions/DEC-04-the-logo-is-settle.md)) |
 
 ## What it declares
 

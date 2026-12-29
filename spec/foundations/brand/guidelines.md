@@ -23,7 +23,7 @@ ask for nothing else ([Business Context](../business/business-context.md#problem
 
 ## Traits
 
-Proposed from the Business Context and from what the screens already do; to confirm with the logo (`Q-09`).
+Proposed from the Business Context and from what the screens do; not confirmed yet.
 
 | Trait | Means | Does not mean | On screen | In words | In behavior |
 |---|---|---|---|---|---|
@@ -35,10 +35,33 @@ Proposed from the Business Context and from what the screens already do; to conf
 
 Streaks and badges; gradients and glow; the wellness look (lotus, moon, sunrise); a stopwatch or a brain as a logo.
 
-## Still to write
+## Logo
 
-Logo, digital identity and applications, once a mark is picked (`Q-09`). The name was not searched in any register:
-a person has to do it.
+One thread that starts restless and ends still. It serves *Quiet* ([`DEC-04`](../../decisions/DEC-04-the-logo-is-settle.md)).
+
+| Version | Use | File |
+|---|---|---|
+| Mark | From 20 px | [mark.svg](../../../brand/logo/mark.svg); in the app, [mark.tsx](../../../src/features/workspace/mark.tsx) |
+| Small cut, one curve less | Under 20 px | [mark-small.svg](../../../brand/logo/mark-small.svg) |
+
+| Rule | Value |
+|---|---|
+| Color | One: ink `#171717` on light, paper `#f0ece4` on dark |
+| Clear space | A quarter of its width on each side |
+| With the name | On its left; the name in Hanken Grotesk, semibold |
+| Never | Stretched, rotated, mirrored, in two colors, with a gradient or a glow |
+
+## Digital identity
+
+| Piece | File |
+|---|---|
+| Tab | [icon.svg](../../../src/app/icon.svg), which follows light and dark, and [favicon.ico](../../../src/app/favicon.ico) |
+| Phone | [apple-icon.png](../../../src/app/apple-icon.png) and [manifest.ts](../../../src/app/manifest.ts) |
+| Share image | [opengraph-image.png](../../../src/app/opengraph-image.png) |
+
+## Still to do
+
+A person searches the name and the mark in the registers. Neither was done yet.
 
 ## What they declare
 

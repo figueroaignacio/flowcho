@@ -10,7 +10,7 @@ paths:
   spec: spec                            # the spec's folder: pedd and OpenPEDD Cloud read it there, on the base branch
 
 repos:                                  # in mono, only code: the one repo
-  code: [figueroaignacio/momentum]
+  code: [figueroaignacio/flowcho]
 #  spec: <owner>/flowcho-spec         # split only: the spec and this file
 #  help: <owner>/flowcho-help         # split only, when the help is not in a code repo
 #  docs: <owner>/flowcho-docs         # split only, when the docs are not in a code repo

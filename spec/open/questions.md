@@ -19,4 +19,3 @@ Each question closes only with a new `DEC` that names it ([`RULE-08`](https://gi
 | `Q-06` | Does the app move to a monorepo with Turborepo? | No, until there is a second app or package | `packages/brand` |
 | `Q-07` | Do the tables move to Drizzle? | When there is a second table | Comparing the entities with the database |
 | `Q-08` | Where does it run, and with which Supabase project? | Decide before anything else in the roadmap's first step | Going live |
-| `Q-09` | Which logo? | Settle, the thread that calms down | The icons, the share image and the rest of the guidelines |
