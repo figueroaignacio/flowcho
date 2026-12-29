@@ -1,23 +1,16 @@
 import {
-  BoxGeometry,
-  Color,
-  Group,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
+  DataTexture,
+  FloatType,
+  NearestFilter,
   PerspectiveCamera,
   Plane,
-  Quaternion,
   Raycaster,
-  Scene,
-  SphereGeometry,
-  TorusGeometry,
+  RedFormat,
   Vector2,
   Vector3,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { ease, light, mix, type Picture } from './stage';
+import { ease, mix, type Picture } from './stage';
+import { loom, threads } from './threads';
 
 export interface YearInput {
   /** Minutes for each day, 7 for each week. Below 0 there is no day to show. */
@@ -36,55 +29,78 @@ const FOV = 13;
 const TILT = 0.6;
 const PITCH = 0.3;
 const ROW = 0.33;
-const RADIUS = 0.21;
-/** Minutes in the tallest pin. */
+const RADIUS = 0.15;
+/** Minutes in the tallest day. */
 const FULL = 330;
 const TALL = 2.1;
-const MOST = 54 * 7;
+const WEEKS = 54;
+const MOST = WEEKS * 7;
+/** Threads from one weekday to the next. */
+const BETWEEN = 6;
 /** The lane the ball rolls on, in front of the last day of the week. */
-const LANE = ROW * 3.5 + 0.52;
+const LANE = ROW * 3.5 + 0.4;
 const LOOK = new Vector3(0, 0.52, 0.05);
 const PULL = 34;
 const FASTEST = 16;
 
-/** A year seen as a field: each pin is a day, each row a weekday. The ball stops at a week. */
+/** A year as one cloth: a thread for each weekday, as high as the time you gave it. */
 export function year(): Picture<YearInput> {
-  const scene = new Scene();
-  light(scene, 11, 1, [-0.75, 1.5, 0.9]);
-  const camera = new PerspectiveCamera(FOV, 1, 1, 200);
-  const ink = new MeshStandardMaterial({ roughness: 0.42 });
-  const mid = new MeshStandardMaterial({ roughness: 0.75 });
-  const low = new MeshStandardMaterial({ roughness: 0.95 });
-
-  const slab = new Mesh(new BoxGeometry(120, 0.3, ROW * 7 + 1.35), low);
-  slab.position.set(0, -0.15, 0.33);
-  slab.receiveShadow = true;
-  const world = new Group();
-  scene.add(slab, world);
-
-  const pins = new InstancedMesh(
-    new RoundedBoxGeometry(0.19, 1, 0.2, 2, 0.035).translate(0, 0.5, 0),
-    new MeshStandardMaterial({ roughness: 0.7 }),
-    MOST,
-  );
-  pins.castShadow = pins.receiveShadow = true;
-  pins.frustumCulled = false;
-  const ball = new Group();
-  ball.position.set(0, RADIUS, LANE);
-  const sphere = new Mesh(new SphereGeometry(RADIUS, 48, 32), ink);
-  sphere.castShadow = true;
-  // A seam, so you can see it roll.
-  const seam = new TorusGeometry(RADIUS * 0.985, 0.012, 10, 64).rotateY(1.15).rotateX(0.35);
-  ball.add(sphere, new Mesh(seam, mid));
-  world.add(pins, ball);
-
-  const tones = { ink: new Color(), mid: new Color(), slot: new Color() };
   const heights = new Float32Array(MOST);
-  const matrix = new Matrix4();
-  const turn = new Quaternion();
-  const place = new Vector3();
-  const size = new Vector3();
-  const color = new Color();
+  const data = new DataTexture(heights, 7, WEEKS, RedFormat, FloatType);
+  data.minFilter = data.magFilter = NearestFilter;
+  const uniforms = {
+    uHeights: { value: data },
+    uAt: { value: 0 },
+    /** Where the year starts and ends, for the ground. */
+    uEnd: { value: WEEKS },
+  };
+  const declare = /* glsl */ `
+    uniform sampler2D uHeights;
+    uniform float uAt, uEnd;
+    float day(float week, float row) {
+      if (week < 0.0 || week > ${WEEKS - 1}.0) return 0.0;
+      return texelFetch(uHeights, ivec2(int(row), int(week)), 0).r;
+    }
+    // Exact on each day, and smooth on the way to the next.
+    float cloth(float week, float row) {
+      float w = floor(week), r = min(floor(row), 5.0);
+      float a = smoothstep(0.0, 1.0, week - w), b = smoothstep(0.0, 1.0, row - r);
+      return mix(mix(day(w, r), day(w + 1.0, r), a), mix(day(w, r + 1.0), day(w + 1.0, r + 1.0), a), b);
+    }`;
+  const cloth = threads({
+    count: BETWEEN * 6 + 1,
+    points: WEEKS * 14,
+    uniforms,
+    declare,
+    path: /* glsl */ `
+      vec3 path(float t, float s, float i) {
+        float week = t * uEnd - 0.5, row = i / ${BETWEEN}.0;
+        float y = cloth(week, row);
+        float main_ = 1.0 - step(0.01, fract(row));
+        float raised = smoothstep(0.0, 1.1, y);
+        gLit = raised * 0.7 + main_ * 0.18 + 0.8 * (1.0 - smoothstep(0.35, 0.8, abs(week - uAt)));
+        gAlpha = mix(0.3, 0.72, raised) + main_ * 0.24;
+        return vec3((week + 0.5) * ${PITCH}, y, (row - 3.0) * ${ROW});
+      }`,
+  });
+  // The week you are reading, from its first day to its last.
+  const chosen = threads({
+    count: 1,
+    points: 96,
+    width: 2.4,
+    uniforms,
+    declare,
+    path: /* glsl */ `
+      vec3 path(float t, float s, float i) {
+        gLit = 1.0;
+        return vec3((uAt + 0.5) * ${PITCH}, cloth(uAt, t * 6.0) + 0.012, (t * 6.0 - 3.0) * ${ROW});
+      }`,
+  });
+  const camera = new PerspectiveCamera(FOV, 1, 1, 200);
+  const { scene, world, paint, size, ball: add } = loom(cloth, chosen);
+  const ball = add(RADIUS);
+  ball.position.set(0, RADIUS, LANE);
+
   const ray = new Raycaster();
   const floor = new Plane(new Vector3(0, 1, 0), 0);
   const hit = new Vector3();
@@ -94,7 +110,7 @@ export function year(): Picture<YearInput> {
   let x = -Infinity;
   let speed = 0;
   let shift = 0;
-  /** How far the ball has been: pins come up behind it. */
+  /** How far the ball has been: days come up behind it. */
   let seen = -Infinity;
   let told: number | null = null;
 
@@ -117,20 +133,16 @@ export function year(): Picture<YearInput> {
   return {
     scene,
     camera,
-    resize(next) {
+    paint,
+    resize(next, width, height, ratio) {
       aspect = next;
+      size(width, height, ratio);
       aim();
-    },
-    paint(palette) {
-      ink.color.copy(palette.ink);
-      mid.color.copy(palette.mid);
-      low.color.copy(palette.low);
-      tones.ink.copy(palette.ink);
-      tones.mid.copy(palette.mid);
-      tones.slot.copy(palette.low).lerp(palette.dark ? palette.paper : palette.mid, 0.5);
     },
     update(next) {
       input = next;
+      // Up to the last week that has a day, so the ground ends with the year.
+      uniforms.uEnd.value = Math.max(1, Math.min(WEEKS, Math.ceil(next.days.length / 7)));
       aim();
     },
     point(px, py, inside) {
@@ -167,37 +179,21 @@ export function year(): Picture<YearInput> {
         x += speed * delta;
       }
       ball.position.x = x;
-      ball.rotation.z = -x / RADIUS;
+      uniforms.uAt.value = x / PITCH - 0.5;
 
       // The weeks after the resting place come up once the ball is there.
       seen = Math.abs(goal - x) < 0.15 ? Infinity : Math.max(seen, x + 0.2);
       let moving =
         Math.abs(goal - x) > 0.003 || Math.abs(speed) > 0.003 || Math.abs(shift + middle()) > 0.003;
 
-      const near = Math.round(x / PITCH - 0.5);
       for (let index = 0; index < MOST; index++) {
-        const week = Math.floor(index / 7);
-        const minutes = input.days[index];
-        const goalHeight =
-          minutes !== undefined && minutes > 0 && at(week) <= seen
-            ? 0.07 + Math.min(1, minutes / FULL) * TALL
-            : 0;
-        const height = mix(heights[index]!, goalHeight, ease(6.5, delta));
-        if (Math.abs(height - goalHeight) > 0.004) moving = true;
-        heights[index] = height;
-
-        const wide = minutes === undefined ? 0 : minutes < 0 ? 0.45 : 1;
-        place.set(at(week), 0, ((index % 7) - 3) * ROW);
-        size.set(wide, Math.max(0.012, height), wide);
-        pins.setMatrixAt(index, matrix.compose(place, turn, size));
-        const raised = Math.min(1, height * 9);
-        const strength = Math.min(1, height / (TALL * 0.62)) * 0.5;
-        color.copy(tones.slot).lerp(tones.mid, raised);
-        color.lerp(tones.ink, week === near ? raised : strength);
-        pins.setColorAt(index, color);
+        const minutes = input.days[index] ?? 0;
+        const up = minutes > 0 && at(Math.floor(index / 7)) <= seen;
+        const target = up ? 0.07 + Math.min(1, minutes / FULL) * TALL : 0;
+        heights[index] = mix(heights[index]!, target, ease(6.5, delta));
+        if (Math.abs(heights[index]! - target) > 0.004) moving = true;
       }
-      pins.instanceMatrix.needsUpdate = true;
-      pins.instanceColor!.needsUpdate = true;
+      data.needsUpdate = true;
       return moving && !still;
     },
   };

@@ -26,7 +26,7 @@ const FRAME = 'mx-auto w-full max-w-[82.5rem] px-5 md:px-15';
 const LINK =
   'text-foreground focus-visible:ring-ring rounded-sm font-medium underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2 max-md:-my-3 max-md:inline-block max-md:py-3';
 
-/** Long enough for the ball to go through the gate. */
+/** Long enough for the ball to get past the last knot. */
 const LEAVE_MS = 750;
 
 const COPY = {
@@ -61,7 +61,7 @@ function schemaFor(mode: AccountMode) {
   };
 }
 
-/** Tells the lane where the fields are, so the pins stand over the password. */
+/** Tells the lane where the fields are, so the knots stand over the password. */
 function useLaneStops(formRef: React.RefObject<HTMLFormElement | null>) {
   const { setLane } = useAccountDesk();
   React.useLayoutEffect(() => {
@@ -107,7 +107,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
   const errors = answer && !answer.entered ? answer.errors : undefined;
   const taken = answer && !answer.entered ? answer.taken : false;
 
-  // A refused password is written again from the start: the pins come back up with it.
+  // A refused password is written again from the start: the knots come back with it.
   const [seen, setSeen] = React.useState(answer);
   if (answer !== seen) {
     setSeen(answer);

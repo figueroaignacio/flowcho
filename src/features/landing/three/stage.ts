@@ -1,23 +1,19 @@
 import {
   Color,
-  DirectionalLight,
-  HemisphereLight,
   InstancedMesh,
   type BufferGeometry,
   Material,
   Mesh,
-  PCFShadowMap,
   type PerspectiveCamera,
   type Scene,
   WebGLRenderer,
 } from 'three';
 
-/** The 4 tones every illustration is made of, read from the NachUI tokens. */
+/** The 3 tones every illustration is made of, read from the NachUI tokens. */
 export interface Palette {
   paper: Color;
   ink: Color;
   mid: Color;
-  low: Color;
   dark: boolean;
 }
 
@@ -29,7 +25,8 @@ export interface Frame {
 export interface Picture<Input = unknown> {
   scene: Scene;
   camera: PerspectiveCamera;
-  resize: (aspect: number) => void;
+  /** `ratio` is how many pixels of the drawing make 1 px on the page. */
+  resize: (aspect: number, width: number, height: number, ratio: number) => void;
   /** Moves the picture on. Returns false once it has come to rest. */
   frame: (frame: Frame) => boolean | void;
   paint: (palette: Palette) => void;
@@ -46,7 +43,6 @@ const TOKENS = {
   paper: ['--background', 'oklch(14.5% 0 0)'],
   ink: ['--primary', 'oklch(92.4% 0.012 82)'],
   mid: ['--border-interactive', 'oklch(58% 0.0135 82)'],
-  low: ['--secondary', 'oklch(30.5% 0 0)'],
 } as const;
 
 function readPalette(): Palette {
@@ -61,7 +57,7 @@ function readPalette(): Palette {
   };
   const paper = read(TOKENS.paper);
   const dark = paper.getHSL({ h: 0, s: 0, l: 0 }).l < 0.5;
-  return { paper, ink: read(TOKENS.ink), mid: read(TOKENS.mid), low: read(TOKENS.low), dark };
+  return { paper, ink: read(TOKENS.ink), mid: read(TOKENS.mid), dark };
 }
 
 interface Slot {
@@ -84,7 +80,8 @@ class Stage {
   private palette = readPalette();
   private raf = 0;
   private last = 0;
-  private time = 0;
+  // Where the threads have opened up: what a drawing that stands still shows.
+  private time = 7;
   private still = matchMedia('(prefers-reduced-motion: reduce)');
   private seen = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -99,8 +96,6 @@ class Stage {
   });
 
   constructor(private renderer: WebGLRenderer) {
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
     renderer.setScissorTest(true);
     renderer.setClearColor(0x000000, 0);
     new MutationObserver(() => {
@@ -151,7 +146,6 @@ class Stage {
         this.sized.unobserve(canvas);
         this.slots.delete(canvas);
         picture.scene.traverse((object) => {
-          if (object instanceof DirectionalLight) object.dispose();
           if (!(object instanceof Mesh)) return;
           (object.geometry as BufferGeometry).dispose();
           for (const material of [object.material].flat()) (material as Material).dispose();
@@ -169,14 +163,15 @@ class Stage {
 
   private measure(slot?: Slot) {
     if (!slot) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    // Hairlines need the extra pixels, also on a plain screen.
+    const ratio = Math.min(Math.max(window.devicePixelRatio || 1, 1.5), 2);
     const width = Math.round(slot.canvas.clientWidth * ratio);
     const height = Math.round(slot.canvas.clientHeight * ratio);
     if (!width || !height || (width === slot.width && height === slot.height)) return;
     slot.canvas.width = slot.width = width;
     slot.canvas.height = slot.height = height;
     slot.picture.camera.aspect = width / height;
-    slot.picture.resize(width / height);
+    slot.picture.resize(width / height, width, height, ratio);
     slot.picture.camera.updateProjectionMatrix();
     slot.awake = true;
     slot.drawn = false;
@@ -255,23 +250,3 @@ export const smooth = (from: number, to: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
-export const hash = (n: number) => Math.abs(Math.sin(n * 12.9898 + 4.1414) * 43758.5453) % 1;
-
-/** One key light from the upper left and a soft fill, the same in every picture. */
-export function light(scene: Scene, reach: number, strength = 1, from = [-0.9, 1.7, 1.1]) {
-  const key = new DirectionalLight(0xffffff, 2.7 * strength);
-  key.position.fromArray(from).multiplyScalar(reach);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 4;
-  key.shadow.normalBias = 0.03;
-  Object.assign(key.shadow.camera, {
-    left: -reach,
-    right: reach,
-    top: reach,
-    bottom: -reach,
-    near: 0.1,
-    far: reach * 5,
-  });
-  scene.add(key, key.target, new HemisphereLight(0xffffff, 0x8a8782, 1.05 * strength));
-}

@@ -1,165 +1,94 @@
-import {
-  BackSide,
-  CatmullRomCurve3,
-  CylinderGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  PerspectiveCamera,
-  RingGeometry,
-  Scene,
-  SphereGeometry,
-  TubeGeometry,
-  Vector3,
-  type BufferGeometry,
-} from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import type { Vector3 } from 'three';
 import type { ModeId } from '../../workspace/data';
-import { ease, light, mix, type Picture } from './stage';
+import type { Picture } from './stage';
+import { framed, loom, threads } from './threads';
 
-const FOV = 22;
+type Bundle = Omit<Parameters<typeof threads>[0], 'declare' | 'uniforms'>;
+type View = Parameters<typeof framed>[0];
 
-function build(reach: number, height: number) {
-  const scene = new Scene();
-  light(scene, 4.5);
-  const camera = new PerspectiveCamera(FOV, 1, 0.5, 60);
-  const world = new Group();
-  scene.add(world);
-  const ink = new MeshStandardMaterial({ roughness: 0.55 });
-  const mid = new MeshStandardMaterial({ roughness: 0.85 });
-  const low = new MeshStandardMaterial({ roughness: 0.9 });
-  const add = (geometry: BufferGeometry, material: MeshStandardMaterial) => {
-    const mesh = new Mesh(geometry, material);
-    mesh.castShadow = mesh.receiveShadow = true;
-    world.add(mesh);
-    return mesh;
-  };
-  const look = { x: 0, y: 0 };
-  return {
-    scene,
-    camera,
-    world,
-    ink,
-    mid,
-    low,
-    add,
-    turn(delta: number) {
-      world.rotation.y = mix(world.rotation.y, look.x * 0.4, ease(3, delta));
-      world.rotation.x = mix(world.rotation.x, look.y * -0.12, ease(3, delta));
-      return Math.abs(world.rotation.y - look.x * 0.4) > 0.002;
-    },
-    base: {
-      resize(aspect: number) {
-        const half = Math.tan((FOV * Math.PI) / 360);
-        const distance = Math.max(height / half, reach / (half * aspect));
-        camera.position.set(0, 0.62, 0.785).multiplyScalar(distance);
-        camera.lookAt(0, 0, 0);
+const picture =
+  (bundle: Bundle, frame: View, move: (ball: Vector3, time: number) => void) => (): Picture => {
+    const view = framed(frame);
+    const { scene, paint, point, size, turn, ball: add } = loom(threads(bundle));
+    const ball = add(0.17);
+    return {
+      scene,
+      camera: view.camera,
+      paint,
+      point,
+      resize: (aspect, width, height, ratio) => size(width, height, ratio, ...view.fit(aspect)),
+      frame({ time, delta }) {
+        turn(time, delta);
+        move(ball.position, time);
       },
-      point(x: number, y: number) {
-        look.x = Math.max(-1, Math.min(1, x));
-        look.y = Math.max(-1, Math.min(1, y));
-      },
-      paint(palette: {
-        ink: { getHex(): number };
-        mid: { getHex(): number };
-        low: { getHex(): number };
-      }) {
-        ink.color.setHex(palette.ink.getHex());
-        mid.color.setHex(palette.mid.getHex());
-        low.color.setHex(palette.low.getHex());
-      },
-    },
+    };
   };
-}
 
-/** One way down, and your attention resting at the bottom. */
-function deep(): Picture {
-  const { scene, camera, ink, mid, low, add, turn, base } = build(2.6, 2.15);
-  const steps = 6;
-  const drop = 0.27;
-  const outer = 2.45;
-  const shrink = 0.34;
-  add(new CylinderGeometry(outer, outer, 0.5, 128, 1, true), mid).position.y = 0.55;
-  for (let step = 0; step < steps; step++) {
-    const from = outer - step * shrink;
-    const y = 0.8 - step * drop;
-    add(
-      new RingGeometry(from - shrink, from, 128).rotateX(-Math.PI / 2),
-      step % 2 ? low : mid,
-    ).position.y = y;
-    const wall = new CylinderGeometry(from - shrink, from - shrink, drop, 128, 1, true);
-    const inside = (step % 2 ? low : mid).clone();
-    inside.side = BackSide;
-    const mesh = add(wall, inside);
-    mesh.position.y = y - drop / 2;
-    mesh.castShadow = false;
-    mesh.onBeforeRender = () => void inside.color.copy((step % 2 ? low : mid).color);
-  }
-  add(
-    new CylinderGeometry(outer - steps * shrink, outer - steps * shrink, 0.05, 64),
-    low,
-  ).position.y = 0.8 - steps * drop;
-  add(new SphereGeometry(0.36, 48, 32), ink).position.y = 0.8 - steps * drop + 0.38;
-  return { scene, camera, ...base, frame: ({ delta }) => turn(delta) };
-}
+/** Every thread leads down to the same place. */
+const deep = picture(
+  {
+    count: 96,
+    points: 120,
+    path: /* glsl */ `
+      vec3 path(float t, float s, float i) {
+        float radius = mix(2.3, 0.13, pow(t, 0.62));
+        float a = s * 6.22 + t * 2.6 + uTime * 0.09;
+        gLit = 0.25 + 0.75 * smoothstep(0.1, 0.9, t);
+        gAlpha = smoothstep(0.0, 0.3, t);
+        return vec3(cos(a) * radius, 0.75 - 2.05 * exp(-radius / 0.78), sin(a) * radius);
+      }`,
+  },
+  { from: [0, 0.62, 1], at: [0, -0.1, 0], wide: 5, tall: 3.5, reach: 2.6 },
+  (ball) => ball.set(0, -0.98, 0),
+);
 
-/** No straight line: the path wanders and still comes back. */
-function creative(): Picture {
-  const { scene, camera, ink, mid, add, turn, base } = build(2.75, 2.2);
-  const points = Array.from({ length: 96 }, (_, index) => {
-    const t = (index / 96) * Math.PI * 2;
-    // 3 detours on one round trip, each a different size.
-    const detour = 0.92 + 0.3 * Math.sin(t + 0.6);
-    return new Vector3(
-      1.42 * Math.cos(t) - detour * Math.cos(4 * t),
-      0.42 * Math.sin(4 * t + 0.5) + 0.2 * Math.sin(t),
-      1.42 * Math.sin(t) - detour * Math.sin(4 * t),
-    );
-  });
-  const path = new CatmullRomCurve3(points, true);
-  add(new TubeGeometry(path, 480, 0.1, 24, true), mid);
-  const ball = add(new SphereGeometry(0.36, 48, 32), ink);
-  return {
-    scene,
-    camera,
-    ...base,
-    frame({ time, delta }) {
-      path.getPointAt((time * 0.045 + 0.12) % 1, ball.position);
-      turn(delta);
-    },
-  };
-}
+/** No straight line: the ribbon wanders and still comes back. */
+const creative = picture(
+  {
+    count: 26,
+    points: 420,
+    path: /* glsl */ `
+      vec3 path(float t, float s, float i) {
+        float a = t * 6.28318;
+        float radius = 1.25 + 0.55 * cos(3.0 * a);
+        vec3 out_ = vec3(cos(2.0 * a), 0.0, sin(2.0 * a));
+        vec3 middle = out_ * radius + vec3(0.0, 0.72 * sin(3.0 * a), 0.0);
+        float twist = a * 2.0 + uTime * 0.2;
+        gLit = 0.25 + 0.75 * s;
+        gAlpha = 0.85;
+        return middle + (out_ * cos(twist) + vec3(0.0, sin(twist), 0.0)) * (s - 0.5) * 0.62;
+      }`,
+  },
+  { from: [0.1, 0.8, 1], wide: 4.9, tall: 3.9, reach: 2 },
+  (ball, time) => {
+    const a = time * 0.22;
+    const radius = 1.25 + 0.55 * Math.cos(3 * a);
+    ball.set(radius * Math.cos(2 * a), 0.72 * Math.sin(3 * a), radius * Math.sin(2 * a));
+  },
+);
 
 /** Small things, one after the other. */
-function lightWork(): Picture {
-  const { scene, camera, ink, mid, low, add, turn, base } = build(2.75, 2.05);
-  const tiles = [-2, -1, 0, 1, 2].map((slot) => {
-    const tile = add(new RoundedBoxGeometry(0.88, 0.34, 1.3, 4, 0.08), slot % 2 ? low : mid);
-    tile.position.set(slot, -0.75 + (slot + 2) * 0.24, 0);
-    return tile;
-  });
-  const rest = tiles.map((tile) => tile.position.y);
-  const ball = add(new SphereGeometry(0.34, 48, 32), ink);
-  return {
-    scene,
-    camera,
-    ...base,
-    frame({ time, delta }) {
-      const beat = time * 0.95 + 2.5;
-      const order = [0, 1, 2, 3, 4, 3, 2, 1];
-      const at = order[Math.floor(beat) % 8]!;
-      const next = order[(Math.floor(beat) + 1) % 8]!;
-      // It waits on each tile, then hops.
-      const hop = Math.min(1, Math.max(0, ((beat % 1) - 0.4) / 0.6));
-      tiles.forEach((tile, index) => {
-        const held = index === at && hop === 0 ? 0.09 : 0;
-        tile.position.y = mix(tile.position.y, rest[index]! - held, ease(12, delta));
-      });
-      const ground = mix(tiles[at]!.position.y, tiles[next]!.position.y, hop) + 0.17 + 0.34;
-      ball.position.set(mix(at - 2, next - 2, hop), ground + Math.sin(hop * Math.PI) * 0.85, 0);
-      turn(delta);
-    },
-  };
-}
+const light = picture(
+  {
+    count: 26,
+    points: 300,
+    path: /* glsl */ `
+      vec3 path(float t, float s, float i) {
+        float hop = abs(sin(t * 15.70796));
+        float k = s - 0.5;
+        gLit = smoothstep(0.2, 1.0, hop);
+        gAlpha = 0.85;
+        float tall = (1.1 - 0.6 * abs(k)) * (0.92 + 0.08 * sin(uTime + k * 3.0));
+        return vec3((t - 0.5) * 5.0 + k * 0.5, hop * tall - 0.55, k * 1.5);
+      }`,
+  },
+  { from: [-0.32, 0.42, 1], at: [0, -0.05, 0], wide: 5.9, tall: 2.9, reach: 2 },
+  (ball, time) => {
+    // There and back, so it never jumps to the start.
+    const t = 0.5 - 0.5 * Math.cos(Math.PI * ((time * 0.1) % 2));
+    const hop = Math.abs(Math.sin(t * Math.PI * 5));
+    ball.set((t - 0.5) * 5, hop * 1.1 * (0.92 + 0.08 * Math.sin(time)) - 0.38, 0);
+  },
+);
 
-export const MODE_PICTURES: Record<ModeId, () => Picture> = { deep, creative, light: lightWork };
+export const MODE_PICTURES: Record<ModeId, () => Picture> = { deep, creative, light };

@@ -1,144 +1,90 @@
-import {
-  Color,
-  CylinderGeometry,
-  Fog,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshLambertMaterial,
-  MeshStandardMaterial,
-  PerspectiveCamera,
-  Raycaster,
-  Plane,
-  Scene,
-  SphereGeometry,
-  Vector2,
-  Vector3,
-} from 'three';
-import { ease, hash, light, mix, smooth, type Picture } from './stage';
+import { ease, mix, type Picture } from './stage';
+import { framed, loom, threads } from './threads';
 
 export interface FieldInput {
   quiet: boolean;
   progress: number;
 }
 
-const COLS = 168;
-const ROWS = 18;
-const GAP = 0.42;
-const FOV = 10;
-const EYE = new Vector3(0, 15.5, 41);
-const LOOK = new Vector3(0, 1.32, -1.5);
-const BALL = 0.62;
+/** Which thread the ball rides, across the ribbon. */
+const RIDES = 0.72;
 
-/** Noise on the left, flow on the right. The ball is your attention. */
+/** Noise on the left, flow on the right: the same threads. The ball is your attention. */
 export function field(): Picture<FieldInput> {
-  const scene = new Scene();
-  const fog = new Fog(0x000000, 42, 55);
-  scene.fog = fog;
-  light(scene, 16, 0.92);
-  const camera = new PerspectiveCamera(FOV, 1, 10, 90);
-  camera.position.copy(EYE);
-  camera.lookAt(LOOK);
-
-  const pins = new InstancedMesh(
-    new CylinderGeometry(0.115, 0.115, 1, 12).translate(0, 0.5, 0),
-    new MeshLambertMaterial(),
-    COLS * ROWS,
-  );
-  pins.frustumCulled = false;
-  const ball = new Mesh(
-    new SphereGeometry(BALL, 48, 32),
-    new MeshStandardMaterial({ roughness: 0.55 }),
-  );
-  ball.castShadow = true;
-  pins.receiveShadow = true;
-  scene.add(pins, ball);
-
-  const heights = new Float32Array(COLS * ROWS).fill(0.4);
-  const tones = new Float32Array(COLS * ROWS);
-  const matrix = new Matrix4();
-  const color = new Color();
-  const tone = { rest: new Color(), ink: new Color(), noise: new Color() };
-  const pointer = new Vector3(0, 0, 1e3);
-  const ray = new Raycaster();
-  const ground = new Plane(new Vector3(0, 1, 0), -0.9);
-  let input: FieldInput = { quiet: false, progress: 0 };
-  let quiet = 0;
-  let aspect = 1;
-  let touch = 0;
-  let near = 0;
-
-  const span = (z: number) => {
-    const depth = EYE.clone()
-      .sub(new Vector3(0, 0.9, z))
-      .length();
-    return 2 * depth * Math.tan((FOV * Math.PI) / 360) * aspect;
+  const uniforms = {
+    uHalf: { value: 6 },
+    uQuiet: { value: 0 },
+    uHead: { value: 0 },
+    uPointer: { value: 0 },
+    uTouch: { value: 0 },
   };
-  const spans = new Float32Array(ROWS);
-  const flow = (x: number, z: number, time: number) =>
-    1.15 +
-    0.62 * Math.sin(x * 0.52 - time * 0.75 + z * 0.3) +
-    0.2 * Math.sin(x * 0.21 + z * 0.55 - time * 0.4);
+  const ribbon = threads({
+    count: 92,
+    points: 420,
+    uniforms,
+    declare: 'uniform float uHalf, uQuiet, uHead, uPointer, uTouch;',
+    path: /* glsl */ `
+      vec3 path(float t, float s, float i) {
+        float x = (t - 0.5) * 2.24 * uHalf;
+        float share = x / (uHalf * 2.0) + 0.5;
+        float touch = uTouch * (1.0 - smoothstep(0.3, 1.7, abs(x - uPointer)));
+        float calm = max(max(smoothstep(0.1, 0.68, share + (hash(i) - 0.5) * 0.16), uQuiet), touch);
+        float k = (s - 0.5) * 2.0;
+        float turn = x * 0.42 - uTime * 0.16 + k * 0.25;
+        float wide = 1.18 + 0.16 * sin(x * 0.7 - uTime * 0.3);
+        vec3 flow = vec3(x, k * wide * cos(turn) + 0.14 * sin(x * 0.9 - uTime * 0.5), k * wide * sin(turn));
+        vec3 rest = vec3(x, k * 0.2 + 0.03 * sin(x * 1.4 - uTime * 0.6 + k), k * 0.9);
+        flow = mix(flow, rest, uQuiet);
+        float q = uTime * 0.22;
+        vec3 stray = vec3(
+          noise(x * 0.7 + i * 7.1 + q),
+          noise(x * 0.85 + i * 3.7 - q * 1.3) + 0.4 * noise(x * 2.3 + i * 9.2 + q * 2.0),
+          noise(x * 0.7 + i * 5.3 + q * 0.8));
+        vec3 loose = vec3(
+          x + stray.x * 0.7,
+          stray.y * 1.02 * (0.55 + 0.45 * smoothstep(-0.1, 0.45, share)),
+          stray.z * 1.3);
+        vec3 p = mix(flow, loose, smoothstep(0.0, 1.0, 1.0 - calm));
+        float light = smoothstep(0.35, 1.0, calm) * (0.45 + 0.55 * smoothstep(-1.2, 1.2, p.z));
+        gLit = mix(light, step(share, uHead) * 0.9 + 0.1, uQuiet);
+        gAlpha = mix(0.7, 0.95, calm);
+        return p;
+      }`,
+  });
+  const view = framed({ from: [0, 0.22, 1], wide: 1, tall: 3.5, reach: 2.2 });
+  const { scene, paint, size, turn, ball: add } = loom(ribbon);
+  const ball = add(0.13);
+  const { uHalf, uQuiet, uHead, uPointer, uTouch } = uniforms;
+  let input: FieldInput = { quiet: false, progress: 0 };
+  let near = 0;
 
   return {
     scene,
-    camera,
-    resize(next) {
-      aspect = next;
-      for (let row = 0; row < ROWS; row++) spans[row] = span(2.6 - row * 0.62);
-    },
-    paint(palette) {
-      fog.color.copy(palette.paper);
-      tone.ink.copy(palette.ink);
-      tone.noise.copy(palette.mid).lerp(palette.paper, 0.25);
-      tone.rest.copy(palette.low);
-      (ball.material as MeshStandardMaterial).color.copy(palette.ink);
+    camera: view.camera,
+    paint,
+    resize(aspect, width, height, ratio) {
+      size(width, height, ratio, ...view.fit(aspect));
+      uHalf.value = view.half * view.camera.position.length() * aspect;
     },
     update: (next) => void (input = next),
-    point(x, y, inside) {
+    point(x, _, inside) {
       near = inside && !input.quiet ? 1 : 0;
-      if (!inside) return;
-      ray.setFromCamera(new Vector2(x, y), camera);
-      ray.ray.intersectPlane(ground, pointer);
+      if (inside) uPointer.value = x * uHalf.value;
     },
     frame({ time, delta }) {
-      quiet = mix(quiet, input.quiet ? 1 : 0, ease(2.4, delta));
-      touch = mix(touch, near, ease(3, delta));
-      const follow = ease(7, delta);
+      turn(time, delta, 0);
+      uQuiet.value = mix(uQuiet.value, input.quiet ? 1 : 0, ease(2, delta));
+      uTouch.value = mix(uTouch.value, near, ease(3, delta));
       // While a session runs the ball is the playhead: lit behind it, dark ahead.
-      const head = 0.05 + input.progress * 0.9;
-      for (let row = 0; row < ROWS; row++) {
-        const z = 2.6 - row * 0.62;
-        for (let col = 0; col < COLS; col++) {
-          const index = row * COLS + col;
-          const x = (col - (COLS - 1) / 2) * GAP + (row % 2) * (GAP / 2);
-          const across = x / spans[row]! + 0.5;
-          const reach = Math.hypot(x - pointer.x, z - pointer.z);
-          const calm = Math.max(smooth(0.1, 0.72, across), touch * smooth(4.2, 0.6, reach));
-          // Every noisy pin jumps to a new height at its own pace.
-          const beat = Math.floor(time * (0.5 + hash(index) * 1.3) + hash(index + 9) * 7);
-          const loud = 0.15 + 3.3 * hash(index * 1.7 + beat * 3.1) ** 1.7;
-          const awake = mix(loud, flow(x, z, time), calm);
-          const target = mix(awake, 0.42 + 0.05 * Math.sin(x * 0.4 - time * 0.5), quiet);
-          heights[index] = mix(heights[index]!, target, follow);
-          const lit = mix(calm, across < head ? 1 : 0, quiet);
-          tones[index] = mix(tones[index]!, lit, follow);
-          matrix.makeScale(1, heights[index]!, 1).setPosition(x, 0, z);
-          pins.setMatrixAt(index, matrix);
-          color.copy(tone.noise).lerp(tone.rest, quiet).lerp(tone.ink, tones[index]!);
-          pins.setColorAt(index, color);
-        }
-      }
-      pins.instanceMatrix.needsUpdate = true;
-      pins.instanceColor!.needsUpdate = true;
+      uHead.value = 0.05 + input.progress * 0.9;
 
-      const front = spans[3]!;
-      const place = mix(0.77, head, quiet) - 0.5;
-      const x = place * front;
-      const z = 2.6 - 3 * 0.62;
-      const rides = Math.max(flow(x - 0.4, z, time), flow(x, z, time), flow(x + 0.4, z, time));
-      const height = mix(rides, 0.47, quiet);
-      ball.position.set(x, mix(ball.position.y || height + BALL, height + BALL, ease(6, delta)), z);
+      const quiet = uQuiet.value;
+      const x = (mix(0.77, uHead.value, quiet) - 0.5) * 2 * uHalf.value;
+      const k = RIDES;
+      const angle = x * 0.42 - time * 0.16 + k * 0.25;
+      const wide = 1.18 + 0.16 * Math.sin(x * 0.7 - time * 0.3);
+      const y = k * wide * Math.cos(angle) + 0.14 * Math.sin(x * 0.9 - time * 0.5);
+      ball.position.set(x, mix(y, 0.05, quiet), mix(k * wide * Math.sin(angle), 0, quiet));
     },
   };
 }
