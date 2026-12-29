@@ -1,0 +1,91 @@
+# The workspace of this project: every field of ENT-16, at its default.
+# https://github.com/openpedd/openpedd-framework/blob/main/spec/foundations/domain/workspace.md
+# Replace each <placeholder>; a field left at its default can stay as it is.
+
+project: flowcho                      # the name, used as the repo prefix
+mode: mono                              # mono: one repo with spec/, apps/, packages/ (default, DEC-22) · split: only for the cases in ARCH-03
+language: en                            # the language of the prose; names are always in English (RULE-05)
+
+paths:
+  spec: spec                            # the spec's folder: pedd and OpenPEDD Cloud read it there, on the base branch
+
+repos:                                  # in mono, only code: the one repo
+  code: [figueroaignacio/momentum]
+#  spec: <owner>/flowcho-spec         # split only: the spec and this file
+#  help: <owner>/flowcho-help         # split only, when the help is not in a code repo
+#  docs: <owner>/flowcho-docs         # split only, when the docs are not in a code repo
+
+components:                             # each app and package, its path, and the modules it implements; the code index is built from it
+  - { path: ., modules: [focus, sound, modes, statistics, account, settings, landing] }
+
+run:                                    # how to run it locally
+  command: pnpm dev
+
+tools: {}                               # the tool chosen for each capability a stage needs; pedd doctor lists them
+#  research: <tool>                     # e.g. firecrawl
+#  design_system: <tool>
+#  browser: <tool>
+#  e2e: <tool>
+#  mutation: <tool>
+#  flags: <tool>
+#  observability: <tool>
+#  tracker: <tool>
+#  web_guidance: { tool: modern-web-guidance, version: <x.y.z>, browsers: baseline-widely-available }  # or baseline-<year>; DEC-36
+
+references: []                          # other specs this one builds on, read-only (ARCH-03, several specs)
+
+publish: {}                             # nothing is published yet
+#  walkthroughs: { target: help }
+
+locales: [en]                           # the languages of the interface; the first is the base, always en (DEC-21). Add the prose's language (es) to show names in it; each is a Glossary column (DEC-33)
+
+environments: []                        # not deployed yet (Q-08)
+
+branches:                               # ARCH-06
+  base: main                            # where finished changes land
+  change: "{prefix}/{slug}"             # feat/, fix/ or chore/, by track, or refactor/; its stages and tasks are commits
+  edit: "edit/{change}-{n}"             # one per edit to an agreed request
+
+models:
+  profile: balanced                     # max · balanced (default) · economy (DEC-07)
+  overrides:
+    design: { judge: sonnet }           # the design judge reads screenshots (DEC-37)
+
+stages:
+  architect: { mode: guided }           # guided (default) · delegated (DEC-08)
+
+agents:
+  finder: claude -p --allowedTools Read,Grep,Glob --disallowedTools Edit,Write,Bash,NotebookEdit   # pedd sweep's finders: read only (ARCH-16)
+
+runners:                                # where each stage runs: local · cloud · self-hosted (DEC-18, ARCH-12)
+  specify: { runner: local }
+  architect: { runner: local }
+  design: { runner: local }
+  plan: { runner: local }
+  build: { runner: local }    # one session per task; parallel: <n> sets how many at once
+  verify: { runner: local }
+
+review:                                 # ARCH-13
+  blocking: high                        # the lowest severity that blocks
+  ci: true                              # the judges run on every PR
+  licenses: {}                          # licenses a person accepted, beyond the permissive ones (ARCH-32)
+#    "<package>": { license: <license>, why: <reason> }
+
+team: {}                                # who holds each role (ENT-24): per GitHub login, git email and roles; read by the gates and pedd time
+#  <github login>: { email: <git user.email>, roles: [product-engineer] }
+
+views: {}                               # files in the code a view reads instead of a spec table (ENT-02)
+#  security:
+#    permissions: { path: <path>, format: toml }   # role → action → yes · own unit · own · no
+#    policies: { path: <migrations dir>, format: sql }  # each CREATE POLICY … ON <table>
+#  data-model: { path: packages/db/drizzle, format: drizzle }   # where the ORM keeps the tables, or prisma with its contract.json or schema.prisma; schemas: [public], comments: <folder of SQL migrations> (DEC-71, DEC-72)
+
+# events: { told_by: happened }        # the one function that tells what happened; pedd add events writes it (ARCH-39)
+
+budgets:                                # tokens per document, by layer or by folder (RULE-04); a folder wins over its layer
+#  foundations/business-map/: 8000     # the default: a business map with every process's steps
+  modules: 4000
+  foundations: 2000
+  glossary: 4000
+  decisions: 1000
+  open: 2000
