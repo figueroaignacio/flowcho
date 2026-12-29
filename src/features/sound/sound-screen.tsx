@@ -1,0 +1,158 @@
+'use client';
+
+import { Play, Square, Trash2 } from 'lucide-react';
+import * as React from 'react';
+import { Button } from '@/components/button';
+import { useToast } from '@/components/toast';
+import { cn } from '@/lib/cn';
+import { audibleCount, SOUNDS } from '../workspace/data';
+import { PageHeader } from '../workspace/page-header';
+import { useWorkspace } from '../workspace/workspace';
+import { Channel } from './channel';
+import { PresetPicker } from './preset-picker';
+import { SavePreset } from './save-preset';
+
+const GROUPS = [
+  { name: 'Noise', sounds: SOUNDS.slice(0, 3) },
+  { name: 'Nature', sounds: SOUNDS.slice(3, 7) },
+  { name: 'Places', sounds: SOUNDS.slice(7) },
+];
+
+function Listen() {
+  const { mix, session, status, settings, listening, listen, updateSettings } = useWorkspace();
+  const inSession = status === 'running' && session?.kind === 'focus';
+  if (inSession && settings.soundOn) return null;
+  if (inSession) {
+    return (
+      <Button
+        variant="ghost"
+        className="max-md:h-11"
+        onClick={() => updateSettings({ soundOn: true })}
+      >
+        Unmute
+      </Button>
+    );
+  }
+  const playing = listening && settings.soundOn;
+  const Icon = playing ? Square : Play;
+  return (
+    <Button
+      variant="ghost"
+      className="max-md:h-11"
+      disabled={!playing && audibleCount(mix) === 0}
+      onClick={() => listen(!playing)}
+    >
+      <Icon size={14} aria-hidden="true" />
+      {playing ? 'Stop' : 'Listen'}
+    </Button>
+  );
+}
+
+export function SoundScreen() {
+  const { toast } = useToast();
+  const {
+    presets,
+    preset,
+    edited,
+    mix,
+    applyPreset,
+    replacePreset,
+    deletePreset,
+    setPresets,
+    clearMix,
+    listen,
+  } = useWorkspace();
+
+  // The mixer goes quiet when you leave it.
+  React.useEffect(() => () => listen(false), [listen]);
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-5 py-9 max-md:gap-5 md:px-10 md:py-10">
+      <PageHeader title="Sound" description="Raise a fader to bring a sound in.">
+        <div className="flex items-center gap-2 max-md:flex-row-reverse max-[380px]:flex-wrap max-[380px]:justify-end">
+          <Listen />
+          <Button
+            variant="ghost"
+            className="max-md:h-11"
+            disabled={audibleCount(mix) === 0}
+            onClick={clearMix}
+          >
+            Clear mix
+          </Button>
+          <SavePreset />
+        </div>
+      </PageHeader>
+
+      <div className="flex min-h-11 items-center gap-2">
+        {presets.length > 0 ? (
+          <PresetPicker className="-ms-1 min-w-0" onPick={() => listen(true)} />
+        ) : (
+          <p className="text-muted-foreground text-base text-pretty">
+            No presets yet. Set the faders, then save the mix to use it from the timer.
+          </p>
+        )}
+        {preset && (
+          <>
+            {edited && (
+              <Button
+                variant="ghost"
+                aria-label={`Update ${preset.name}`}
+                className="ms-auto shrink-0 max-md:h-11 max-md:px-3"
+                onClick={() => replacePreset(preset.id)}
+              >
+                Update
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Delete ${preset.name}`}
+              className={cn(
+                'text-muted-foreground hover:text-foreground shrink-0 max-md:size-11',
+                !edited && 'ms-auto',
+              )}
+              onClick={() => {
+                const before = presets;
+                deletePreset(preset.id);
+                toast({
+                  title: `${preset.name} deleted`,
+                  action: {
+                    label: 'Undo',
+                    onClick: () => {
+                      setPresets(before);
+                      applyPreset(preset);
+                    },
+                  },
+                });
+              }}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+            </Button>
+          </>
+        )}
+      </div>
+
+      <div className="flex flex-1 items-center gap-10 max-md:hidden lg:gap-16">
+        {GROUPS.map((group) => (
+          <section
+            key={group.name}
+            aria-label={group.name}
+            className="min-w-0"
+            style={{ flex: group.sounds.length }}
+          >
+            <ul className="flex gap-2">
+              {group.sounds.map((sound) => (
+                <Channel key={sound.id} sound={sound} orientation="vertical" />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <ul aria-label="Sounds" className="flex flex-col gap-1 md:hidden">
+        {SOUNDS.map((sound) => (
+          <Channel key={sound.id} sound={sound} orientation="horizontal" />
+        ))}
+      </ul>
+    </div>
+  );
+}
