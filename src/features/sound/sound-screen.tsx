@@ -4,7 +4,6 @@ import { Play, Square, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { Button } from '@/components/button';
 import { useToast } from '@/components/toast';
-import { cn } from '@/lib/cn';
 import { audibleCount, SOUNDS } from '../workspace/data';
 import { PageHeader } from '../workspace/page-header';
 import { useWorkspace } from '../workspace/workspace';
@@ -85,7 +84,7 @@ export function SoundScreen() {
 
       <div className="flex min-h-11 items-center gap-2">
         {presets.length > 0 ? (
-          <PresetPicker className="-ms-1 min-w-0" onPick={() => listen(true)} />
+          <PresetPicker className="min-w-0 max-md:flex-1" onPick={() => listen(true)} />
         ) : (
           <p className="text-muted-foreground text-base text-pretty">
             No presets yet. Set the faders, then save the mix to use it from the timer.
@@ -97,7 +96,7 @@ export function SoundScreen() {
               <Button
                 variant="ghost"
                 aria-label={`Update ${preset.name}`}
-                className="ms-auto shrink-0 max-md:h-11 max-md:px-3"
+                className="shrink-0 max-md:h-11 max-md:px-3"
                 onClick={() => replacePreset(preset.id)}
               >
                 Update
@@ -107,10 +106,7 @@ export function SoundScreen() {
               variant="ghost"
               size="icon"
               aria-label={`Delete ${preset.name}`}
-              className={cn(
-                'text-muted-foreground hover:text-foreground shrink-0 max-md:size-11',
-                !edited && 'ms-auto',
-              )}
+              className="text-muted-foreground hover:text-foreground shrink-0 max-md:size-11"
               onClick={() => {
                 const before = presets;
                 deletePreset(preset.id);

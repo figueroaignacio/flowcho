@@ -1,7 +1,6 @@
 'use client';
 
 import { Minus, Plus, Volume2, VolumeX } from 'lucide-react';
-import Link from 'next/link';
 import * as React from 'react';
 import { Button } from '@/components/button';
 import { Dialog } from '@/components/dialog';
@@ -152,7 +151,7 @@ function FinishEarly({
 
 export function FocusScreen() {
   const workspace = useWorkspace();
-  const { mode: selected, modes, session, sessionMode, status, settings, presets } = workspace;
+  const { mode: selected, modes, session, sessionMode, status, settings } = workspace;
   const { toast } = useToast();
   const [asking, setAsking] = React.useState(false);
   const now = useNow();
@@ -362,7 +361,8 @@ export function FocusScreen() {
       {idle && (
         <footer className="border-border flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-4 max-md:flex-col max-md:flex-nowrap max-md:items-stretch max-md:gap-y-3 max-md:pt-0 md:border-t md:px-8">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 max-md:contents">
-            <div className="flex items-center gap-2 max-md:order-2">
+            <PresetPicker mixer />
+            <div className="flex items-center gap-2">
               <SoundToggle />
               <Slider
                 variant="plain"
@@ -377,21 +377,8 @@ export function FocusScreen() {
                 <Slider.Thumb aria-label="Sound volume" />
               </Slider>
             </div>
-            {presets.length > 0 ? (
-              <PresetPicker className="max-md:-mx-5 max-md:w-auto max-md:max-w-none max-md:px-4" />
-            ) : (
-              <p className="text-muted-foreground text-sm max-md:text-base">
-                No saved mixes yet.{' '}
-                <Link
-                  href="/sound"
-                  className="text-foreground inline-flex items-center underline underline-offset-4 max-md:min-h-11"
-                >
-                  Make one in Sound
-                </Link>
-              </p>
-            )}
           </div>
-          <Today className="max-md:order-3 max-md:min-h-11 md:ms-auto" />
+          <Today className="max-md:min-h-11 md:ms-auto" />
         </footer>
       )}
     </div>
