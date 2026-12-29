@@ -131,7 +131,11 @@ export function StatisticsScreen() {
           </Button>
         </PageHeader>
       ) : (
-        <PageHeader title="Statistics" description="How your focus is spread, not a score." />
+        <PageHeader title="Statistics" description="How your focus is spread, not a score.">
+          <ButtonLink href="/account" variant="outline" className="max-md:h-11">
+            See your year
+          </ButtonLink>
+        </PageHeader>
       )}
 
       <section aria-label="This week" className="flex flex-col gap-7">

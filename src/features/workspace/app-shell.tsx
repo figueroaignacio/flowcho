@@ -8,7 +8,7 @@ import { Sidebar } from '@/components/sidebar';
 import { Toast } from '@/components/toast';
 import { cn } from '@/lib/cn';
 import { Mark } from './mark';
-import { NAVIGATION } from './navigation';
+import { ACCOUNT, NAVIGATION } from './navigation';
 import { startRuntime } from './runtime';
 import { useWorkspace } from './workspace';
 
@@ -46,6 +46,13 @@ function Frame({ quiet = false, children }: { quiet?: boolean; children?: React.
             </Sidebar.Menu>
           </Sidebar.Group>
         </Sidebar.Content>
+        <Sidebar.Footer className="pb-4">
+          <Sidebar.Menu>
+            <Sidebar.Item asChild active={pathname === ACCOUNT.href} icon={<ACCOUNT.icon />}>
+              <Link href={ACCOUNT.href}>{ACCOUNT.label}</Link>
+            </Sidebar.Item>
+          </Sidebar.Menu>
+        </Sidebar.Footer>
       </Sidebar>
 
       <Sidebar.Inset
@@ -63,13 +70,14 @@ function Frame({ quiet = false, children }: { quiet?: boolean; children?: React.
         )}
       >
         {NAVIGATION.map(({ href, label, short, icon: Icon }) => {
-          const active = pathname === href;
+          const inside = href === '/settings' && pathname === ACCOUNT.href;
+          const active = pathname === href || inside;
           return (
             <Link
               key={href}
               href={href}
               aria-label={label}
-              aria-current={active ? 'page' : undefined}
+              aria-current={inside ? 'true' : active ? 'page' : undefined}
               className={cn(
                 'text-muted-foreground focus-visible:ring-ring flex min-h-13 flex-1 flex-col items-center justify-center gap-1 rounded-md text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset',
                 active && 'text-foreground font-semibold',
