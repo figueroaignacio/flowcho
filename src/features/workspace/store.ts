@@ -1,4 +1,14 @@
-import { createMix, MODES, type Mode, type ModeId, type Mix, type Preset, PRESETS } from './data';
+import {
+  createMix,
+  type Mix,
+  type Mode,
+  type ModeId,
+  MODES,
+  type Preset,
+  PRESETS,
+  sameMix,
+} from './data';
+import { claim, confirm, receive, release, visible } from './ownership';
 import {
   begin,
   countSince,
@@ -6,6 +16,7 @@ import {
   endsAt,
   type LogEntry,
   pause,
+  type Playing,
   resume,
   type Session,
   settle,
@@ -22,7 +33,14 @@ import {
 } from './storage';
 
 export type State = Saved & {
+  /** The sessions to show. */
   log: LogEntry[];
+  /** Every session on this computer, someone else's not yet saved included. */
+  entries: LogEntry[];
+  /** Whose sessions these are, or null without an account. Never saved. */
+  account: string | null;
+  /** How it went the last time Momentum asked the account. Never saved. */
+  keeping: 'waiting' | 'kept' | 'failed';
   /** The mixer is playing with no session running. Never saved. */
   listening: boolean;
   /** An open session stopped by itself: when Momentum was last awake. Never saved. */
@@ -89,15 +107,35 @@ const readLog = () =>
     MODE_IDS,
   );
 
-/** Adds to what is on disk now, not to what this tab remembers. */
-function withEntry(log: LogEntry[], session: Session) {
-  const entry = toLogEntry(session);
-  if (!entry) return log;
-  const known = new Map([...log, ...readLog()].map((item) => [item.id, item]));
-  known.set(entry.id, entry);
-  const next = [...known.values()].sort((a, b) => a.id - b.id);
+type Logged = Pick<State, 'entries' | 'log'>;
+
+/** Changes what is on disk now, not what this tab remembers. */
+function relog(
+  { entries, account }: Pick<State, 'entries' | 'account'>,
+  change: (log: LogEntry[]) => LogEntry[],
+): Logged {
+  const known = new Map([...entries, ...readLog()].map((entry) => [entry.id, entry]));
+  const next = change([...known.values()]).sort((a, b) => a.id - b.id);
   attempt(() => localStorage.setItem(LOG_KEY, JSON.stringify(next)));
-  return next;
+  return { entries: next, log: visible(next, account) };
+}
+
+function playing({ settings, mix, presets, presetId }: State): Playing {
+  if (!settings.soundOn) return { preset: null, layers: {} };
+  const heard = Object.entries(mix).filter(([, { level, muted }]) => level > 0 && !muted);
+  const preset = presets.find(({ id }) => id === presetId);
+  return {
+    preset: preset && heard.length > 0 && sameMix(preset.mix, mix) ? preset.name : null,
+    layers: Object.fromEntries(heard.map(([id, { level }]) => [id, level])),
+  };
+}
+
+function withEntry(current: State, session: Session): Logged {
+  const entry = toLogEntry(session);
+  if (!entry) return { entries: current.entries, log: current.log };
+  const { account } = current;
+  const mine = { ...entry, sound: playing(current), ...(account && { owner: account }) };
+  return relog(current, (log) => [...log.filter(({ id }) => id !== mine.id), mine]);
 }
 
 function load(): State {
@@ -112,7 +150,17 @@ function load(): State {
       localStorage.setItem(SEEN_KEY, String(now));
       return true;
     }) ?? false;
-  const next: State = { ...saved, log: readLog(), listening: false, away: null, canSave };
+  const entries = readLog();
+  const next: State = {
+    ...saved,
+    entries,
+    log: entries,
+    account: null,
+    keeping: 'waiting',
+    listening: false,
+    away: null,
+    canSave,
+  };
   return next.session ? { ...next, ...settled(next, next.session, now, seen) } : next;
 }
 
@@ -121,7 +169,8 @@ function settled(current: State, before: Session, now: number, seen: number): Pa
   if (session.status === 'done') {
     const over = endsAt(before) ?? seen;
     return {
-      log: withEntry(current.log, session),
+      // One that had already ended is in the log, or its owner signed out and took it.
+      ...(before.status !== 'done' && withEntry(current, session)),
       session: now - over > STALE ? null : session,
     };
   }
@@ -160,7 +209,9 @@ export function keepInSync() {
     clearTimeout(saving);
     saving = undefined;
     const raw = attempt(() => localStorage.getItem(STATE_KEY));
-    state = { ...getState(), ...parseState(raw, DEFAULTS), log: readLog() };
+    const entries = readLog();
+    const log = visible(entries, getState().account);
+    state = { ...getState(), ...parseState(raw, DEFAULTS), entries, log };
     for (const listener of listeners) listener();
   });
 }
@@ -178,7 +229,7 @@ export function catchUp(now: number, seen: number): Session | null {
     set({ session, away: seen });
     return null;
   }
-  set({ session, log: withEntry(current.log, session) });
+  set({ session, ...withEntry(current, session) });
   return session;
 }
 
@@ -193,11 +244,10 @@ function startWith(plan: Pick<Session, 'kind' | 'modeId' | 'total'>) {
   const current = getState();
   const now = Date.now();
   // Starting over does not throw away the time already put in.
-  const log =
-    current.session && live(current)
-      ? withEntry(current.log, end(current.session, now))
-      : current.log;
-  set({ log, session: begin(now, { ...plan, tab: thisTab() }), listening: false, away: null });
+  const logged =
+    current.session && live(current) ? withEntry(current, end(current.session, now)) : {};
+  const session = begin(now, { ...plan, tab: thisTab() });
+  set({ ...logged, session, listening: false, away: null });
 }
 
 const currentMode = ({ modes, modeId, session }: State) =>
@@ -271,11 +321,12 @@ export const actions = {
   },
   /** Returns false when it was too short to count. */
   finish() {
-    const { session, log } = getState();
+    const current = getState();
+    const { session } = current;
     if (!session) return true;
     const ended = end(session, Date.now());
     const counts = toLogEntry(ended) !== null;
-    set({ session: counts ? ended : null, log: withEntry(log, ended), away: null });
+    set({ session: counts ? ended : null, ...withEntry(current, ended), away: null });
     return counts || session.kind === 'break';
   },
   close: () => set({ session: null, away: null }),
@@ -292,6 +343,31 @@ export const actions = {
 
   erase() {
     attempt(() => localStorage.removeItem(LOG_KEY));
-    set({ ...DEFAULTS, log: [], listening: false, away: null });
+    set({ ...DEFAULTS, entries: [], log: [], listening: false, away: null });
   },
+};
+
+/** What an account does to the sessions here. See ownership.ts. */
+export const keeping = {
+  signIn: (account: string) =>
+    set({
+      account,
+      keeping: 'waiting',
+      ...relog({ ...getState(), account }, (log) => claim(log, account)),
+    }),
+  /** The session is over, on purpose or not. Nothing is thrown away. */
+  signOut: () => set({ account: null, keeping: 'waiting', log: getState().entries }),
+  forget(account: string) {
+    const current = getState();
+    set({
+      ...relog(current, (log) => release(log, account)),
+      // The one they just finished is theirs too. One still running goes on.
+      session: current.session?.status === 'done' ? null : current.session,
+    });
+  },
+  sent: (account: string, ids: Set<number>) =>
+    set(relog(getState(), (log) => confirm(log, account, ids))),
+  received: (account: string, kept: LogEntry[]) =>
+    set({ keeping: 'kept', ...relog(getState(), (log) => receive(log, account, kept)) }),
+  failed: () => set({ keeping: 'failed' }),
 };

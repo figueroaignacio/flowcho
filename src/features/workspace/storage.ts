@@ -1,5 +1,5 @@
 import type { Layer, Mix, Mode, ModeId, Preset } from './data';
-import type { LogEntry, Session } from './session';
+import { type LogEntry, type Session, toPlaying } from './session.ts';
 
 export type Settings = {
   theme: 'dark' | 'light' | 'system';
@@ -140,11 +140,23 @@ export function parseLog(raw: string | null, modeIds: ModeId[]): LogEntry[] {
   if (!Array.isArray(saved)) return [];
   const seen = new Set<number>();
   return saved
-    .filter((entry): entry is LogEntry => {
+    .filter((entry): entry is Loose & Pick<LogEntry, 'id' | 'modeId' | 'seconds'> => {
       if (!isObject(entry) || !isCount(entry.id) || !isCount(entry.seconds)) return false;
       if (!modeIds.includes(entry.modeId as ModeId) || seen.has(entry.id)) return false;
       seen.add(entry.id);
       return true;
+    })
+    .map(({ id, modeId, seconds, pauses, sound, owner, saved: kept }): LogEntry => {
+      const playing = toPlaying(sound);
+      return {
+        id,
+        modeId,
+        seconds,
+        pauses: isCount(pauses) ? pauses : 0,
+        ...(playing && { sound: playing }),
+        ...(typeof owner === 'string' && { owner }),
+        ...(typeof owner === 'string' && kept === true && { saved: true }),
+      };
     })
     .sort((a, b) => a.id - b.id);
 }

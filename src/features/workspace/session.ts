@@ -18,11 +18,20 @@ export type Session = {
   tab: string;
 };
 
+/** What was playing: the layers you could hear, none in silence, and the preset if it was one. */
+export type Playing = { preset: string | null; layers: Record<string, number> };
+
 export type LogEntry = {
   id: number;
   modeId: ModeId;
   seconds: number;
   pauses: number;
+  /** Missing in sessions from before Momentum kept it. */
+  sound?: Playing;
+  /** The account it belongs to. Missing while it is nobody's. */
+  owner?: string;
+  /** The account has a copy. */
+  saved?: true;
 };
 
 /** Anything shorter is a false start, not a session. */
@@ -78,6 +87,18 @@ export function toLogEntry(session: Session): LogEntry | null {
   if (session.kind !== 'focus' || session.banked < SHORTEST) return null;
   const { id, modeId, banked, pauses } = session;
   return { id, modeId, seconds: Math.round(banked), pauses };
+}
+
+/** Reads a saved `sound`, from this browser or from an account. */
+export function toPlaying(value: unknown): Playing | undefined {
+  if (typeof value !== 'object' || value === null || !('layers' in value)) return undefined;
+  const { layers } = value;
+  if (typeof layers !== 'object' || layers === null) return undefined;
+  const heard = Object.entries(layers)
+    .filter(([id, level]) => /^[a-z]{1,12}$/.test(id) && level > 0 && level <= 100)
+    .slice(0, 12);
+  const preset = 'preset' in value && typeof value.preset === 'string' ? value.preset : null;
+  return { preset: preset?.slice(0, 80) ?? null, layers: Object.fromEntries(heard) };
 }
 
 /** Undoes the pause `settle` made: the time away counts after all. */
