@@ -19,15 +19,23 @@ Accounts are optional and use a local [Supabase](https://supabase.com/docs/guide
 2. Copy `.env.example` to `.env.local` and paste the `PUBLISHABLE_KEY` it prints.
 3. Restart `pnpm dev`.
 
-| What | Where |
-| --- | --- |
-| API | http://127.0.0.1:55321 |
+| What                         | Where                  |
+| ---------------------------- | ---------------------- |
+| API                          | http://127.0.0.1:55321 |
 | Studio, to see who signed up | http://127.0.0.1:55323 |
-| Emails it would have sent | http://127.0.0.1:55324 |
+| Emails it would have sent    | http://127.0.0.1:55324 |
 
 `pnpm db:stop` stops it and keeps the accounts. The ports start at 55320 so it can run next to other Supabase projects.
 
-An account only signs people in for now. Sessions, mixes and settings stay in the browser.
+### What an account keeps
+
+Sessions: when each one started, its mode, minutes, pauses and what was playing. Mixes, modes and settings stay in the browser.
+
+- The browser is always written first, so the timer works offline. `src/features/account/keeper.ts` sends what is new and asks for the rest.
+- Signing up or in takes the sessions of that browser along. Signing out sends what is left, then removes them from the browser.
+- The table and its row level security are in `supabase/migrations`. Each person can only read and change their own rows.
+
+After pulling new migrations, `pnpm db:migrate` applies them and keeps the data.
 
 ### Before going live
 
