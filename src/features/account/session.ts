@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { connect, isSessionCookie } from './supabase';
 
 export type Account =
-  | { status: 'signed-in'; email: string }
+  | { status: 'signed-in'; id: string; email: string }
   | { status: 'signed-out' }
   /** There is a session, but Supabase could not be asked about it. */
   | { status: 'unknown' };
@@ -19,6 +19,8 @@ export async function getAccount(): Promise<Account> {
   // The proxy already renewed the session and wrote its cookies. Pages can only read them.
   const supabase = connect({ getAll: () => store.getAll(), setAll: () => {} });
   const { data, error } = await supabase.auth.getClaims();
-  if (data?.claims.email) return { status: 'signed-in', email: data.claims.email };
+  if (data?.claims.email) {
+    return { status: 'signed-in', id: data.claims.sub, email: data.claims.email };
+  }
   return { status: isAuthRetryableFetchError(error) ? 'unknown' : 'signed-out' };
 }

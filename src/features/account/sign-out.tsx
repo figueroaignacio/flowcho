@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Button } from '@/components/button';
 import { useToast } from '@/components/toast';
 import { signOut } from './actions';
+import { handOver } from './keeper';
 
 export function SignOut() {
   const { toast } = useToast();
@@ -15,8 +16,20 @@ export function SignOut() {
       loading={pending}
       onClick={() =>
         start(async () => {
-          await signOut();
-          toast({ title: 'Signed out' });
+          try {
+            const all = await handOver(signOut);
+            toast({
+              title: 'Signed out',
+              description: all
+                ? 'Your sessions are in your account.'
+                : 'Some sessions did not get to your account. They wait here until you sign in again.',
+            });
+          } catch {
+            toast({
+              title: "Couldn't sign you out",
+              description: 'Check your connection and try again.',
+            });
+          }
         })
       }
     >
