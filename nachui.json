@@ -1,0 +1,12 @@
+{
+  "$schema": "https://nachui.tech/schema.json",
+  "style": "oklch",
+  "baseDir": "src",
+  "tailwind": {
+    "css": "src/app/globals.css"
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/cn"
+  }
+}
