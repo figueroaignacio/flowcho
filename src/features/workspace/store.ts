@@ -72,6 +72,7 @@ const DEFAULTS: Saved = {
     chime: true,
     name: '',
     weekStart: 'monday',
+    sidebarOpen: false,
   },
   session: null,
 };

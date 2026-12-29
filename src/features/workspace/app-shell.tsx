@@ -4,36 +4,73 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { browser } from 'react-dom';
+import { PanelLeftIcon } from '@/components/icons/panel-left';
+import { Kbd } from '@/components/kbd';
 import { Sidebar } from '@/components/sidebar';
 import { Toast } from '@/components/toast';
+import { Tooltip } from '@/components/tooltip';
 import { cn } from '@/lib/cn';
 import { Mark } from './mark';
 import { ACCOUNT, NAVIGATION } from './navigation';
 import { startRuntime } from './runtime';
 import { useWorkspace } from './workspace';
 
-function Frame({ quiet = false, children }: { quiet?: boolean; children?: React.ReactNode }) {
+const SIDEBAR = { '--sidebar-width': '13.5rem' } as React.CSSProperties;
+
+type FrameProps = {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  quiet?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+};
+
+function Frame({ open = false, onOpenChange, quiet = false, className, children }: FrameProps) {
   const pathname = usePathname();
 
   return (
-    <Sidebar.Provider open={false}>
+    <Sidebar.Provider
+      open={open}
+      onOpenChange={onOpenChange}
+      openMobile={false}
+      shortcut={quiet ? undefined : 'mod+b'}
+      style={SIDEBAR}
+      className={cn('app-shell', className)}
+    >
       <Sidebar
         collapsible="icon"
         label="Main navigation"
         inert={quiet || undefined}
-        className={cn(
-          'transition-opacity duration-700 max-md:hidden',
-          quiet && 'pointer-events-none opacity-0',
-        )}
+        className={cn('max-md:hidden', quiet && 'pointer-events-none opacity-0')}
       >
-        <Sidebar.Header className="items-center px-0 py-4">
+        <Sidebar.Header className="relative h-16 px-3 py-4">
           <Link
             href="/"
             aria-label="Flowcho home"
-            className="focus-visible:ring-ring grid size-8 place-items-center rounded-sm outline-none focus-visible:ring-2"
+            className="focus-visible:ring-ring flex h-8 w-fit items-center gap-2.5 rounded-sm px-1.5 text-[1.0625rem] font-semibold outline-none focus-visible:ring-2"
           >
             <Mark />
+            {open && <span aria-hidden="true">Flowcho</span>}
           </Link>
+          <div
+            className={cn(
+              'bg-background absolute top-4 flex rounded-md',
+              open
+                ? 'end-2'
+                : 'start-3 opacity-0 transition-opacity focus-within:opacity-100 hover:opacity-100',
+            )}
+          >
+            <Tooltip>
+              <Tooltip.Trigger asChild>
+                <Sidebar.Trigger>
+                  <PanelLeftIcon size={16} />
+                </Sidebar.Trigger>
+              </Tooltip.Trigger>
+              <Tooltip.Content side={open ? 'bottom' : 'right'}>
+                {open ? 'Close sidebar' : 'Open sidebar'} <Kbd shape="plain">Ctrl B</Kbd>
+              </Tooltip.Content>
+            </Tooltip>
+          </div>
         </Sidebar.Header>
         <Sidebar.Content>
           <Sidebar.Group>
@@ -53,11 +90,15 @@ function Frame({ quiet = false, children }: { quiet?: boolean; children?: React.
             </Sidebar.Item>
           </Sidebar.Menu>
         </Sidebar.Footer>
+        <Sidebar.Rail />
       </Sidebar>
 
       <Sidebar.Inset
         className={cn(!quiet && 'max-md:pb-[calc(4.25rem+env(safe-area-inset-bottom))]')}
       >
+        <div aria-hidden="true" className="app-frame">
+          <div />
+        </div>
         {children}
       </Sidebar.Inset>
 
@@ -96,7 +137,7 @@ function Frame({ quiet = false, children }: { quiet?: boolean; children?: React.
 function Workspace({ children }: { children: React.ReactNode }) {
   React.use(browser('Sessions, presets and settings are kept in this browser.'));
   const pathname = usePathname();
-  const { sessionMode, session, status } = useWorkspace();
+  const { sessionMode, session, status, settings, updateSettings } = useWorkspace();
   React.useEffect(startRuntime, []);
 
   const quiet =
@@ -104,13 +145,31 @@ function Workspace({ children }: { children: React.ReactNode }) {
     session?.kind === 'focus' &&
     sessionMode!.hideInterface &&
     pathname === '/focus';
-  return <Frame quiet={quiet}>{children}</Frame>;
+  return (
+    <Frame
+      open={settings.sidebarOpen && !quiet}
+      onOpenChange={(sidebarOpen) => updateSettings({ sidebarOpen })}
+      quiet={quiet}
+    >
+      {children}
+    </Frame>
+  );
+}
+
+/** Both states, and CSS shows the one that was left: the server cannot know which. */
+function FirstPaint() {
+  return (
+    <>
+      <Frame className="in-data-[sidebar=open]:hidden" />
+      <Frame open className="not-in-data-[sidebar=open]:hidden" />
+    </>
+  );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <Toast.Provider>
-      <React.Suspense fallback={<Frame />}>
+      <React.Suspense fallback={<FirstPaint />}>
         <Workspace>{children}</Workspace>
       </React.Suspense>
     </Toast.Provider>

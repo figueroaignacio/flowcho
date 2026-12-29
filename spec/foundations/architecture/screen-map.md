@@ -2,7 +2,7 @@
 title: Screen map
 description: The product as its users find it — section, screen, module, tabs, permission, and where each role lands; the modules are cut from it
 owner: figueroaignacio
-version: "0.3"
+version: "0.4"
 updated: "2026-12-29"
 source: spec/foundations/architecture/screens.md@1.2
 ---
@@ -50,3 +50,11 @@ Drawn before any PRD, walked with each role, and clicked by the client on a prot
 | `/statistics` | Visitor | See the week and the last 12 | The sidebar |
 | `/settings` | Visitor | Change how the app behaves | The sidebar |
 | `/account` | Account holder | See the year and the best hours | The foot of the sidebar; on a phone, Settings and Statistics |
+
+## The shell
+
+| Part | On a computer | On a phone |
+|---|---|---|
+| Navigation | A sidebar, closed to its icons or open with names. The logo, its edge or `Ctrl B` opens it, and it stays as it was left ([`FR-SET-02`](../../modules/settings/prd.md#functional-requirements)) | A bar at the bottom |
+| Page | A sheet with a line and rounded corners, inset from the window; the active item is a tab of it | The whole window |
+| Icons | NachUI's, in [icons](../../../src/components/icons); `lucide-react` where NachUI has none: volume, undo, the mixer and the sounds | The same |

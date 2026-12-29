@@ -24,7 +24,7 @@ const defaults = {
   presets: [{ id: 'deep-hum', name: 'Deep hum', mix }],
   presetId: 'deep-hum',
   mix,
-  settings: { theme: 'dark', volume: 60, showSeconds: true, dailyGoal: 4, name: '' },
+  settings: { theme: 'dark', volume: 60, showSeconds: true, dailyGoal: 4, name: '', sidebarOpen: false },
   session: null,
 } as unknown as Saved;
 const load = (saved: unknown) => parseState(JSON.stringify(saved), defaults);
@@ -55,6 +55,13 @@ test('keeps the good fields and replaces the bad ones', () => {
   assert.equal(modes[0]!.minutes, 45);
   assert.equal(modes[0]!.breakMinutes, 15);
   assert.equal(modes[0]!.name, 'Deep work');
+});
+
+// FR-SET-02.AC1
+test('the sidebar comes back as it was left, and closed otherwise', () => {
+  assert.equal(load({ settings: { sidebarOpen: true } }).settings.sidebarOpen, true);
+  assert.equal(load({ settings: { sidebarOpen: 'yes' } }).settings.sidebarOpen, false);
+  assert.equal(load({ settings: {} }).settings.sidebarOpen, false);
 });
 
 // FR-SND-01.AC1

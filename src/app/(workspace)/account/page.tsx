@@ -14,7 +14,7 @@ async function Account() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="min-h-svh" />}>
+    <Suspense fallback={<div className="min-h-[calc(100svh-1.25rem)]" />}>
       <Account />
     </Suspense>
   );

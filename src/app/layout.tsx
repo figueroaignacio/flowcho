@@ -15,14 +15,14 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-/** Runs before the first paint, so a saved light theme does not flash dark. */
-const THEME = `try{var t=JSON.parse(localStorage.getItem('${STATE_KEY}')).settings.theme;if(t==='light'||t==='system'&&!matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.remove('dark')}catch(e){}`;
+/** Runs before the first paint, so a light theme or an open sidebar does not flash the other. */
+const FIRST_PAINT = `try{var s=JSON.parse(localStorage.getItem('${STATE_KEY}')).settings,t=s.theme;if(s.sidebarOpen===true)document.documentElement.dataset.sidebar='open';if(t==='light'||t==='system'&&!matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.remove('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${hanken.variable} dark`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME }} />
+        <script dangerouslySetInnerHTML={{ __html: FIRST_PAINT }} />
       </head>
       <body className="min-h-svh">{children}</body>
     </html>

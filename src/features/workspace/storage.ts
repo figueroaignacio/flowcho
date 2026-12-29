@@ -18,6 +18,7 @@ export type Settings = {
   chime: boolean;
   name: string;
   weekStart: 'monday' | 'sunday';
+  sidebarOpen: boolean;
 };
 
 export type Saved = {

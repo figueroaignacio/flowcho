@@ -2,7 +2,7 @@
 title: Settings
 description: Theme, sound, timer, notices and data
 owner: figueroaignacio
-version: "0.1"
+version: "0.2"
 updated: "2026-12-29"
 status: draft
 ---
@@ -41,12 +41,14 @@ Ends in success: it holds on the next visit.
 | ID | Requirement | Flows | Criteria | Status |
 |---|---|---|---|---|
 | `FR-SET-01` | Keep each valid setting and the default for the rest | F1 | `FR-SET-01.AC1` | draft |
+| `FR-SET-02` | Keep the sidebar open or closed, as it was left in this browser; closed the first time | F1 | `FR-SET-02.AC1` | draft |
 
 ## Acceptance criteria
 
 | ID | Given | When | Then | Proved by |
 |---|---|---|---|---|
 | `FR-SET-01.AC1` | A stored theme that does not exist | It is read | The theme is dark and the others stay | [storage.test.ts](../../../src/features/workspace/storage.test.ts) |
+| `FR-SET-02.AC1` | A sidebar left open | The app opens again | It is open; with nothing stored, or something else, it is closed | [storage.test.ts](../../../src/features/workspace/storage.test.ts) |
 
 ## Actions
 
