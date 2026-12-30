@@ -2,8 +2,8 @@
 title: Use Cases
 description: What each person can do with Flowcho
 owner: figueroaignacio
-version: "0.1"
-updated: "2026-12-29"
+version: "0.2"
+updated: "2026-12-30"
 ---
 
 # Use Cases
@@ -12,6 +12,7 @@ updated: "2026-12-29"
 |---|---|---|---|---|---|---|
 | `UC-01` | Run a session | Visitor | `PRC-01` | `focus` | medium | |
 | `UC-02` | Mix sounds | Visitor | `PRC-02` | `sound` | medium | |
+| `UC-10` | Play a playlist | Visitor | `PRC-02` | `sound` | small | |
 | `UC-03` | Edit a mode | Visitor | `PRC-05` | `modes` | small | |
 | `UC-04` | Look at the week | Visitor | `PRC-03` | `statistics` | small | |
 | `UC-05` | Create an account | Visitor | `PRC-04` | `account` | medium | |

@@ -2,8 +2,8 @@
 title: Domain
 description: Every concept the product is made of, each defined once
 owner: figueroaignacio
-version: "1.9"
-updated: "2026-12-29"
+version: "1.10"
+updated: "2026-12-30"
 source: spec/foundations/domain/index.md@1.9
 ---
 
@@ -14,7 +14,7 @@ it; it never redefines it ([`RULE-01`](https://github.com/openpedd/openpedd-fram
 |---|---|---|
 | `ENT-01` | [Session](session.md) | One stretch of work or rest |
 | `ENT-02` | [Mode](mode.md) | A way of working, with its length and sound |
-| `ENT-03` | [Sound](sound.md) | One of the eight sounds |
+| `ENT-03` | [Sound](sound.md) | One of the eight sounds, or a playlist |
 | `ENT-04` | [Mix](mix.md) | A level for each sound; saved, a preset |
 
 ## What is an entity [#what-is-an-entity]

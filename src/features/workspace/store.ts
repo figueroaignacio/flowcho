@@ -7,6 +7,7 @@ import {
   type Preset,
   PRESETS,
   sameMix,
+  withPlaylist,
 } from './data';
 import { claim, confirm, receive, release, visible } from './ownership';
 import {
@@ -22,6 +23,7 @@ import {
   settle,
   toLogEntry,
 } from './session';
+import type { PlaylistId } from './playlists';
 import {
   LOG_KEY,
   parseLog,
@@ -272,6 +274,7 @@ export const actions = {
     const { mix } = getState();
     set({ mix: { ...mix, [id]: { ...mix[id], ...patch } } });
   },
+  pickPlaylist: (id: PlaylistId | null) => set({ mix: withPlaylist(getState().mix, id) }),
   clearMix: () => set({ presetId: null, mix: createMix() }),
   savePreset(name: string) {
     const { presets, mix } = getState();

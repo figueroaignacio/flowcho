@@ -9,10 +9,13 @@ import {
   Waves,
   Wind,
 } from 'lucide-react';
+import { type PlaylistId, PLAYLISTS } from './playlists.ts';
 
 export type SoundId = 'brown' | 'white' | 'pink' | 'rain' | 'forest' | 'ocean' | 'wind' | 'cafe';
 export type Layer = { level: number; muted: boolean };
-export type Mix = Record<SoundId, Layer>;
+/** A playlist is one more layer. Only one is heard at a time. */
+export type LayerId = SoundId | PlaylistId;
+export type Mix = Record<LayerId, Layer>;
 export type Preset = { id: string; name: string; mix: Mix };
 
 export const SOUNDS: { id: SoundId; name: string; short: string; icon: LucideIcon }[] = [
@@ -26,9 +29,11 @@ export const SOUNDS: { id: SoundId; name: string; short: string; icon: LucideIco
   { id: 'cafe', name: 'Café', short: 'Café', icon: Coffee },
 ];
 
-export function createMix(levels: Partial<Record<SoundId, number>> = {}): Mix {
+const LAYERS: { id: LayerId; name: string }[] = [...SOUNDS, ...PLAYLISTS];
+
+export function createMix(levels: Partial<Record<LayerId, number>> = {}): Mix {
   return Object.fromEntries(
-    SOUNDS.map(({ id }) => [id, { level: levels[id] ?? 0, muted: false }]),
+    LAYERS.map(({ id }) => [id, { level: levels[id] ?? 0, muted: false }]),
   ) as Mix;
 }
 
@@ -38,11 +43,44 @@ export const PRESETS: Preset[] = [
   { id: 'corner-cafe', name: 'Corner café', mix: createMix({ brown: 20, rain: 25, cafe: 60 }) },
 ];
 
-export const sameMix = (a: Mix, b: Mix) =>
-  SOUNDS.every(({ id }) => a[id].level === b[id].level && a[id].muted === b[id].muted);
+const sameLayers = (layers: { id: LayerId }[], a: Mix, b: Mix) =>
+  layers.every(({ id }) => a[id].level === b[id].level && a[id].muted === b[id].muted);
+export const sameMix = (a: Mix, b: Mix) => sameLayers(LAYERS, a, b);
 
-export const audibleCount = (mix: Mix) =>
-  SOUNDS.filter(({ id }) => mix[id].level > 0 && !mix[id].muted).length;
+export const isAudible = ({ level, muted }: Layer) => level > 0 && !muted;
+export const audibleCount = (mix: Mix) => LAYERS.filter(({ id }) => isAudible(mix[id])).length;
+export const musicOf = (mix: Mix) => PLAYLISTS.find(({ id }) => isAudible(mix[id])) ?? null;
+
+/** Turns one playlist on, at the level of the one before it, or all of them off. */
+export function withPlaylist(mix: Mix, id: PlaylistId | null): Mix {
+  const before = musicOf(mix);
+  const level = before ? mix[before.id].level : 60;
+  const music = PLAYLISTS.map((entry) => [
+    entry.id,
+    { level: entry.id === id ? level : 0, muted: false },
+  ]);
+  return { ...mix, ...Object.fromEntries(music) };
+}
+
+/** "Brown noise, rain, classical" */
+export function describeMix(mix: Mix) {
+  const names = LAYERS.filter(({ id }) => isAudible(mix[id])).map(({ name }, index) =>
+    index === 0 ? name : name.toLowerCase(),
+  );
+  return names.join(', ') || 'No sound';
+}
+
+/** What to call the mix in use, and what sets it apart: "Deep hum" and "Classical". */
+export function nameMix(mix: Mix, preset: Preset | null): { name: string; note: string | null } {
+  const music = musicOf(mix)?.name ?? null;
+  if (preset) {
+    if (sameMix(preset.mix, mix)) return { name: preset.name, note: null };
+    const onlyMusic = sameLayers(SOUNDS, preset.mix, mix) && !musicOf(preset.mix);
+    return { name: preset.name, note: (onlyMusic && music) || 'edited' };
+  }
+  if (SOUNDS.some(({ id }) => isAudible(mix[id]))) return { name: 'Unsaved mix', note: music };
+  return { name: music ?? 'No mix', note: null };
+}
 
 export type ModeId = 'deep' | 'creative' | 'light';
 export type Mode = {

@@ -1,23 +1,25 @@
 import { cn } from '@/lib/cn';
-import { type Mix, SOUNDS } from '../workspace/data';
+import { isAudible, type Mix, musicOf, SOUNDS } from '../workspace/data';
 
 export function MixGlyph({ mix, className }: { mix: Mix; className?: string }) {
+  const music = musicOf(mix);
+  const bars = [
+    ...SOUNDS.map(({ id }) => ({ id, level: isAudible(mix[id]) ? mix[id].level : 0 })),
+    { id: 'music', level: music ? mix[music.id].level : 0 },
+  ];
+
   return (
     <span aria-hidden="true" className={cn('flex h-4 shrink-0 items-end gap-0.5', className)}>
-      {SOUNDS.map(({ id }) => {
-        const { level, muted } = mix[id];
-        const audible = level > 0 && !muted;
-        return (
-          <span
-            key={id}
-            className={cn(
-              'min-h-0.5 w-0.5 rounded-full bg-current transition-[height] duration-300',
-              !audible && 'opacity-35',
-            )}
-            style={{ height: `${audible ? level : 0}%` }}
-          />
-        );
-      })}
+      {bars.map(({ id, level }) => (
+        <span
+          key={id}
+          className={cn(
+            'min-h-0.5 w-0.5 rounded-full bg-current transition-[height] duration-300',
+            level === 0 && 'opacity-35',
+          )}
+          style={{ height: `${level}%` }}
+        />
+      ))}
     </span>
   );
 }

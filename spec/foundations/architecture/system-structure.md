@@ -2,8 +2,8 @@
 title: System Structure
 description: The blocks Flowcho is made of, and how they connect
 owner: figueroaignacio
-version: "0.1"
-updated: "2026-12-29"
+version: "0.2"
+updated: "2026-12-30"
 ---
 
 # System Structure
@@ -15,6 +15,7 @@ updated: "2026-12-29"
 | Web app | One Next.js app: screens and one route | Next.js 16, React 19, Tailwind 4, NachUI ([package.json](../../../package.json)) |
 | Browser store | State and log, in localStorage | [store.ts](../../../src/features/workspace/store.ts) |
 | Sound engine | Web Audio, one worker per sound | [engine.ts](../../../src/features/sound/engine.ts) |
+| Music | Opus files in `public/music`, streamed into the same engine | [player.ts](../../../src/features/sound/player.ts) |
 | Pictures | three.js, on the landing and `/start` | [three/](../../../src/features/landing/three/index.ts) |
 | Accounts and data | Supabase: Auth and Postgres | [config.jsonc](../../../supabase/config.jsonc) |
 
@@ -42,6 +43,6 @@ while `sound` imports `workspace`. **One borrowed piece:** `account` takes the p
 
 | # | Decision | Discarded, and why | Status | Date |
 |---|---|---|---|---|
-| 1 | Sounds are made in the browser | Audio files: weight and licences | in use | 2026-12-29 |
+| 1 | Sounds are made in the browser; only music is files ([`DEC-05`](../../decisions/DEC-05-playlists-are-public-domain-recordings.md)) | Audio files: weight and licences | in use | 2026-12-29 |
 | 2 | One app, no monorepo | `apps/` and `packages/`: one app has nobody to share with | open, `Q-06` | 2026-12-29 |
 | 3 | SQL migrations, no ORM | Drizzle: there is one table | open, `Q-07` | 2026-12-29 |

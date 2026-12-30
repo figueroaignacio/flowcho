@@ -16,7 +16,7 @@ import { MixGlyph } from '../sound/mix-glyph';
 import { PresetPicker } from '../sound/preset-picker';
 import { useBlocked } from '../sound/use-engine';
 import { ButtonLink } from '../workspace/button-link';
-import { formatClock, formatMinutes, type ModeId } from '../workspace/data';
+import { formatClock, formatMinutes, type ModeId, nameMix } from '../workspace/data';
 import { endsAt } from '../workspace/session';
 import { thisTab } from '../workspace/store';
 import { useElapsed, useNow, useToday, useWorkspace } from '../workspace/workspace';
@@ -59,10 +59,10 @@ function SoundToggle() {
 }
 
 function SoundLine() {
-  const { preset, edited, mix, settings, session, playHere } = useWorkspace();
+  const { preset, mix, settings, session, playHere } = useWorkspace();
   const blocked = useBlocked();
   const elsewhere = session !== null && session.tab !== thisTab();
-  const name = preset ? (edited ? `${preset.name}, edited` : preset.name) : 'Unsaved mix';
+  const { name, note } = nameMix(mix, preset);
 
   if (settings.soundOn && session?.status === 'running' && (blocked || elsewhere)) {
     return (
@@ -81,7 +81,7 @@ function SoundLine() {
     <div className="text-muted-foreground flex items-center justify-center gap-1 text-base">
       <SoundToggle />
       <MixGlyph mix={mix} className={cn('me-2', !settings.soundOn && 'opacity-40')} />
-      {settings.soundOn ? name : 'Sound off'}
+      {settings.soundOn ? `${name}${note ? `, ${note}` : ''}` : 'Sound off'}
     </div>
   );
 }

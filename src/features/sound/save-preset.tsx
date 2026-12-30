@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Button } from '@/components/button';
 import { Dialog } from '@/components/dialog';
 import { Input } from '@/components/input';
-import { audibleCount } from '../workspace/data';
+import { audibleCount, describeMix } from '../workspace/data';
 import { useWorkspace } from '../workspace/workspace';
 import { MixGlyph } from './mix-glyph';
 
@@ -13,7 +13,6 @@ export function SavePreset() {
   const [open, setOpen] = React.useState(false);
   const [name, setName] = React.useState('');
   const [error, setError] = React.useState<string>();
-  const count = audibleCount(mix);
 
   return (
     <Dialog
@@ -25,7 +24,7 @@ export function SavePreset() {
       }}
     >
       <Dialog.Trigger asChild>
-        <Button disabled={count === 0} className="max-md:h-11">
+        <Button disabled={audibleCount(mix) === 0} className="max-md:h-11">
           Save preset
         </Button>
       </Dialog.Trigger>
@@ -49,7 +48,7 @@ export function SavePreset() {
           </Dialog.Header>
           <div className="text-muted-foreground flex items-center gap-3 text-sm">
             <MixGlyph mix={mix} className="text-foreground h-6 gap-1 [&>span]:w-1" />
-            {count} {count === 1 ? 'sound' : 'sounds'}
+            {describeMix(mix)}
           </div>
           <Input
             id="preset-name"

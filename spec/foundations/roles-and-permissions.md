@@ -2,8 +2,8 @@
 title: Roles and Permissions
 description: Who uses Flowcho, and what each one may do
 owner: figueroaignacio
-version: "0.1"
-updated: "2026-12-29"
+version: "0.2"
+updated: "2026-12-30"
 ---
 
 # Roles and Permissions
@@ -24,6 +24,7 @@ updated: "2026-12-29"
 |---|---|---|---|
 | Run a session | yes | yes | — |
 | Mix sounds | yes | yes | — |
+| Play a playlist | yes | yes | — |
 | Edit a mode | yes | yes | — |
 | Change a setting | yes | yes | — |
 | See kept sessions | no | own | sessions |

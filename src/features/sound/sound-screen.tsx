@@ -6,10 +6,12 @@ import { PlayIcon } from '@/components/icons/play';
 import { SquareIcon } from '@/components/icons/square';
 import { TrashIcon } from '@/components/icons/trash';
 import { useToast } from '@/components/toast';
+import { ToggleGroup } from '@/components/toggle-group';
 import { audibleCount, SOUNDS } from '../workspace/data';
 import { PageHeader } from '../workspace/page-header';
 import { useWorkspace } from '../workspace/workspace';
 import { Channel } from './channel';
+import { Playlists } from './playlists';
 import { PresetPicker } from './preset-picker';
 import { SavePreset } from './save-preset';
 
@@ -51,6 +53,7 @@ function Listen() {
 
 export function SoundScreen() {
   const { toast } = useToast();
+  const [view, setView] = React.useState<'sounds' | 'music'>('sounds');
   const {
     presets,
     preset,
@@ -69,7 +72,9 @@ export function SoundScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-5 py-9 max-md:gap-5 md:px-10 md:py-10">
-      <PageHeader title="Sound" description="Raise a fader to bring a sound in.">
+      <PageHeader title="Sound" description={
+          view === 'music' ? 'Play a list from start to end.' : 'Raise a fader to bring a sound in.'
+        }>
         <div className="flex items-center gap-2 max-md:flex-row-reverse max-[380px]:flex-wrap max-[380px]:justify-end">
           <Listen />
           <Button
@@ -84,7 +89,7 @@ export function SoundScreen() {
         </div>
       </PageHeader>
 
-      <div className="flex min-h-11 items-center gap-2">
+      <div className="flex min-h-11 flex-wrap items-center gap-2 max-md:gap-y-4">
         {presets.length > 0 ? (
           <PresetPicker className="min-w-0 max-md:flex-1" onPick={() => listen(true)} />
         ) : (
@@ -128,8 +133,31 @@ export function SoundScreen() {
             </Button>
           </>
         )}
+        <ToggleGroup
+          type="single"
+          required
+          aria-label="Show"
+          value={view}
+          onValueChange={(next) => setView(next as typeof view)}
+          className="max-md:w-full md:ms-auto"
+        >
+          <ToggleGroup.Item value="sounds" className="px-3.5 max-md:h-10 max-md:flex-1">
+            Sounds
+          </ToggleGroup.Item>
+          <ToggleGroup.Item value="music" className="px-3.5 max-md:h-10 max-md:flex-1">
+            Music
+          </ToggleGroup.Item>
+        </ToggleGroup>
       </div>
 
+      {view === 'music' ? <Playlists /> : <Faders />}
+    </div>
+  );
+}
+
+function Faders() {
+  return (
+    <>
       <div className="flex flex-1 items-center gap-10 max-md:hidden lg:gap-16">
         {GROUPS.map((group) => (
           <section
@@ -151,6 +179,6 @@ export function SoundScreen() {
           <Channel key={sound.id} sound={sound} orientation="horizontal" />
         ))}
       </ul>
-    </div>
+    </>
   );
 }

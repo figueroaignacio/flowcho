@@ -1,4 +1,6 @@
-import { type Mix, SOUNDS, type SoundId } from '../workspace/data';
+import { isAudible, type Mix, musicOf, SOUNDS, type SoundId } from '../workspace/data';
+import type { PlaylistId } from '../workspace/playlists';
+import { createPlayer, placeOf, type Player, setPlace } from './player';
 import type { Loop } from './synth.worker';
 
 /** What should be heard right now. The engine works out how to get there. */
@@ -14,9 +16,10 @@ export type Program = {
 
 const FADE_OUT = 60;
 const MAKEUP = 2;
+/** The recordings are softer than the noises at the same level. */
+const MUSIC_MAKEUP = 1.5;
 /** Ears are not linear, so half a fader should sound like half. */
 const gainOf = (percent: number) => (percent / 100) ** 1.6;
-const isAudible = ({ level, muted }: Mix[SoundId]) => level > 0 && !muted;
 
 type Voice = { gain: GainNode; source: AudioBufferSourceNode };
 type Output = {
@@ -33,6 +36,8 @@ let resting: ReturnType<typeof setTimeout> | undefined;
 let blocked = false;
 /** The `fadeOutBy` the bus is following, or undefined while it is closed. */
 let shaped: number | null | undefined;
+let player: Player | null = null;
+let musicFailed = false;
 const voices = new Map<SoundId, Voice>();
 const loops = new Map<SoundId, Promise<AudioBuffer | null>>();
 const making = new Set<SoundId>();
@@ -56,6 +61,11 @@ export function subscribe(listener: () => void) {
 export const isBlocked = () => blocked;
 /** True while a sound is being made, the first time it is used. */
 export const isMaking = (id: SoundId) => making.has(id);
+
+/** The track a playlist is on. */
+export const getPlace = (id: PlaylistId) => placeOf(id);
+/** True when no track of the playlist could be read. */
+export const isMusicFailed = () => musicFailed;
 
 /** Always eases from the value in use, so a change of mind never clicks. */
 function glide(param: AudioParam, value: number, seconds: number, from: number) {
@@ -142,6 +152,7 @@ function rest(seconds: number) {
   clearTimeout(resting);
   resting = setTimeout(() => {
     for (const id of [...voices.keys()]) silence(id, 0);
+    player?.pause();
     void output?.context.suspend();
   }, seconds * 1000);
 }
@@ -168,6 +179,47 @@ async function sing(id: SoundId) {
   source.start(0, Math.random() * buffer.duration);
   voices.set(id, { gain, source });
   glide(gain.gain, gainOf(program.mix[id].level), 0.8, context.currentTime);
+}
+
+function dropPlayer(seconds: number) {
+  if (!player || !output) return;
+  glide(player.gain.gain, 0, seconds, output.context.currentTime);
+  player.stop(seconds);
+  player = null;
+}
+
+function playMusic({ mix }: Program, { context, bus }: Output) {
+  const playlist = musicOf(mix);
+  if (player && player.id !== playlist?.id) dropPlayer(0.6);
+  if (!playlist) return;
+  const fresh = !player;
+  player ??= createPlayer(playlist.id, bus, {
+    onTrack: tell,
+    onPlaying() {
+      musicFailed = false;
+      tell();
+    },
+    onBlocked: wait,
+    onFail() {
+      musicFailed = true;
+      dropPlayer(0);
+      tell();
+    },
+  });
+  player.play();
+  const level = gainOf(mix[playlist.id].level) * MUSIC_MAKEUP;
+  glide(player.gain.gain, level, fresh ? 0.8 : 0.15, context.currentTime);
+}
+
+/** Goes to a track. It is heard at once if its playlist is playing. */
+export function playTrack(id: PlaylistId, index: number) {
+  if (player?.id === id && program?.playing) player.jump(index);
+  else {
+    setPlace(id, index);
+    if (player?.id === id) dropPlayer(0);
+    if (program?.playing) perform(program);
+  }
+  tell();
 }
 
 function shape(next: Program, { context, bus }: Output, fresh: boolean) {
@@ -206,6 +258,7 @@ export function perform(next: Program) {
       glide(voice.gain.gain, gainOf(next.mix[id].level), 0.15, out.context.currentTime);
     } else void sing(id);
   }
+  playMusic(next, out);
 }
 
 /** 2 soft notes, a fifth apart. Follows the volume setting. */

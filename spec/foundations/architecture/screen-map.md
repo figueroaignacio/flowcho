@@ -2,8 +2,8 @@
 title: Screen map
 description: The product as its users find it — section, screen, module, tabs, permission, and where each role lands; the modules are cut from it
 owner: figueroaignacio
-version: "0.4"
-updated: "2026-12-29"
+version: "0.5"
+updated: "2026-12-30"
 source: spec/foundations/architecture/screens.md@1.2
 ---
 
@@ -23,7 +23,7 @@ Drawn before any PRD, walked with each role, and clicked by the client on a prot
 | Outside | `/sign-in` | account | | Anyone signed out |
 | Outside | `/sign-up` | account | | Anyone signed out |
 | App | `/focus` | focus | | Run a session |
-| App | `/sound` | sound | | Mix sounds |
+| App | `/sound` | sound | | Mix sounds · Play a playlist |
 | App | `/modes` | modes | | Edit a mode |
 | App | `/statistics` | statistics | | Run a session |
 | App | `/settings` | settings | | Change a setting |
